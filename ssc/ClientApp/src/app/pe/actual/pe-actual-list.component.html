@@ -62,7 +62,7 @@
           </div>
         </th>
         <td mat-cell *matCellDef="let row" class="cell-center" width="50px">
-          <button mat-stroked-button class="action-button" style="margin:2px" color="primary" [disabled]="isLoadingResults" [routerLink]="['/pe/actual/add-opr']" *ngIf="canUpdateActual()"><mat-icon>edit</mat-icon> Edit</button>
+          <button mat-stroked-button class="action-button" style="margin:2px" color="primary" [disabled]="isLoadingResults" [routerLink]="['/pe/actual/edit-opr', row._id]" *ngIf="canUpdateActual()"><mat-icon>edit</mat-icon> Edit</button>
         </td>
       </ng-container>
 	  <ng-container matColumnDef="date" sticky>

@@ -117,6 +117,7 @@ import { PeProdWaterfallComponent} from './waterfall/pe-prod-waterfall.component
 import { PeProdWaterfallDeleteDialogComponent, PeProdWaterfallListComponent } from './waterfall/pe-prod-waterfall-list.component';
 import { PeProdWaterfallAddComponent } from './waterfall/pe-prod-waterfall-add.component';
 import { PeWaterfallChartComponent } from './waterfall/pe-waterfall-chart.component';
+import { PeActualEditOprComponent } from './actual/pe-actual-edit-opr.component';
 // import { PeGrafikComponent } from './grafik/pe-grafik.component';
 
 
@@ -221,7 +222,7 @@ import { PeWaterfallChartComponent } from './waterfall/pe-waterfall-chart.compon
   PeActualAddOprComponent,
   PeActualDeleteDialogComponent,
   PeActualChartComponent,
-  // PeActualEditOprComponent,
+  PeActualEditOprComponent,
   
   MonitoringRKComponent,
   MonitoringRKListComponent,

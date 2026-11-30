@@ -106,7 +106,15 @@ namespace ssc.Areas.PE.Controllers
           {
             total_count = total_count,
             incomplete_result = false,
-            items = items,
+            items = items.Select(item => new
+            {
+              _id = item._id.ToString(),
+              item.date,
+              item.total_opr,
+              item.sgt_mgs,
+              item.sbr_nsop,
+              item.bd
+            }),
           })
           {
             StatusCode = StatusCodes.Status200OK
@@ -224,7 +232,12 @@ namespace ssc.Areas.PE.Controllers
     [HttpGet("{id:length(24)}", Name = "GetActual")]
     public ActionResult Get(string id)
     {
-      var xfilter = Builders<Actual>.Filter.Eq("_id", id);
+      if (!ObjectId.TryParse(id, out ObjectId objectId))
+      {
+        return BadRequest(new { message = "Invalid Actual ID." });
+      }
+
+      var xfilter = Builders<Actual>.Filter.Eq(t => t._id, objectId);
       var _items = _actual.Find(xfilter, new FindOptions() { Collation = new Collation("en_US", numericOrdering: true) });
 
       List<Actual> item = _items

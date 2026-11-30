@@ -127,7 +127,7 @@ export class PePermissionService {
 	new Menu("actual/delete", true,null, ["PeActual Delete"]),
 	new Menu("actual/add-opr", true, null, ["PeActual Add"]),
 	new Menu("actual/chart", true,null, ["PeActual Read"]),
-	// new Menu("daily/edit-opr", true, null, ["PeActual Add"]),
+	new Menu("actual/edit-opr", true, null, ["PeActual Edit", "PeActual Add"]),
 
 	new Menu("monitoring-rk", true,null, ["PeMonitoringRK Read"]),
 	new Menu("monitoring-rk/list", true,null, ["PeMonitoringRK Read"]),

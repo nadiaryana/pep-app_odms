@@ -100,6 +100,7 @@ import { PeProdWaterfallComponent } from './waterfall/pe-prod-waterfall.componen
 import { PeProdWaterfallListComponent} from './waterfall/pe-prod-waterfall-list.component';
 import { PeProdWaterfallAddComponent } from './waterfall/pe-prod-waterfall-add.component';
 import { PeWaterfallChartComponent } from './waterfall/pe-waterfall-chart.component';
+import { PeActualEditOprComponent } from './actual/pe-actual-edit-opr.component';
 
 const peRoutes: Routes = [
   { path: '', component: PeComponent, children: [
@@ -204,7 +205,7 @@ const peRoutes: Routes = [
       { path: 'chart', component: PeActualChartComponent, canActivate: [PePermissionGuard] },
       { path: '', redirectTo: 'list', pathMatch:"full"},
       { path: 'add-opr', component: PeActualAddOprComponent, canActivate: [PePermissionGuard] },
-      // { path: 'edit-opr/:id', component: PeActualEditOprComponent, canActivate: [PePermissionGuard] },
+      { path: 'edit-opr/:id', component: PeActualEditOprComponent, canActivate: [PePermissionGuard] },
     ]},
 
     { path: 'monitoring-rk', component: MonitoringRKComponent, children:[
