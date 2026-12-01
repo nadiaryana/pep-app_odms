@@ -158,7 +158,7 @@ export class PeDailyChartComponent {
       zIndex: 7,
       tooltip: {
         valueSuffix: ' MMscfd',
-        valueDecimals: 2
+        valueDecimals: 3
       },
 	  visible: false
 

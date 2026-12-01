@@ -152,7 +152,7 @@
           </ng-container>
           <ng-container matColumnDef="gas">
             <th mat-header-cell *matHeaderCellDef rowspan="3">Q.Gas</th>
-            <td mat-cell *matCellDef="let row" class="cell-right" [ngClass]="{'cell-error':row._error.gas?.value}" [matTooltip]="row._error.gas?.message" matTooltipPosition="after">{{(row.gas | number) || row._error.gas?.value || '-'}}</td>
+            <td mat-cell *matCellDef="let row" class="cell-right" [ngClass]="{'cell-error':row._error.gas?.value}" [matTooltip]="row._error.gas?.message" matTooltipPosition="after">{{(row.gas | number : '1.0-3') || row._error.gas?.value || '-'}}</td>
           </ng-container>
           <ng-container matColumnDef="gor">
             <th mat-header-cell *matHeaderCellDef rowspan="3">GOR</th>

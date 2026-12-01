@@ -194,7 +194,7 @@ export class PeDailyAreaChartComponent implements OnInit {
       },
       tooltip: {
         valueSuffix: 'Mscfd',
-        valueDecimals: 0
+        valueDecimals: 3
       }
     },
     {
