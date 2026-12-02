@@ -39,6 +39,17 @@ export interface PeProdWaterfallWell {
 	added: boolean;
 }
 
+export interface PeDailyAggregateNet {
+	well: string;
+	well_string: string;
+	station: string;
+	fig_curr_net: number;
+}
+
+export interface PeDailyAggregateNetApi {
+	items: PeDailyAggregateNet[];
+}
+
 export interface PeProdWaterfallApi {
 	items: PeProdWaterfall[];
 	total_count: number;

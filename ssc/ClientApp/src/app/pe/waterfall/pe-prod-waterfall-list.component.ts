@@ -11,6 +11,7 @@ import { formatDate } from '@angular/common';
 
 import { PeProdWaterfall, PeProdWaterfallKategori } from './pe-prod-waterfall';
 import { PeProdWaterfallService } from './pe-prod-waterfall.service';
+import { getWaterfallPeriodLabel, getWaterfallPeriodRanges, PeWaterfallPeriodMode } from './pe-waterfall-period';
 import { SnackbarService, SnackbarApi } from '../../snackbar.service';
 import { PePermissionService } from '../pe-permission.service';
 import { TitleService } from '../../navigation/title/title.service';
@@ -61,7 +62,6 @@ export class PeProdWaterfallListComponent implements OnInit, OnDestroy {
   period2_start_dateInput = "";
   period2_end_dateControl = new FormControl(null);
   period2_end_dateInput = "";
-
   resultsLength = 0;
   isLoadingResults = true;
   isRateLimitReached = false;
@@ -191,12 +191,12 @@ export class PeProdWaterfallListComponent implements OnInit, OnDestroy {
   }
 
   private initDate() {
-    var today = this.startOfToday();
-    var defStart = new Date(today);
-    defStart.setDate(defStart.getDate() - 7);
+    var ranges = getWaterfallPeriodRanges('weekly', this.startOfToday());
 
-    this.start_dateControl = new FormControl(defStart);
-    this.end_dateControl = new FormControl(today);
+    this.start_dateControl = new FormControl(ranges.period1Start);
+    this.end_dateControl = new FormControl(ranges.period1End);
+    this.period2_start_dateControl = new FormControl(ranges.period2Start);
+    this.period2_end_dateControl = new FormControl(ranges.period2End);
 
     var p_start = this.route.snapshot.queryParamMap.get('start_date');
     var p_end = this.route.snapshot.queryParamMap.get('end_date');
@@ -206,39 +206,54 @@ export class PeProdWaterfallListComponent implements OnInit, OnDestroy {
     if (p_end && !isNaN(Date.parse(p_end))) this.end_dateControl.setValue(new Date(p_end));
     if (p2_start && !isNaN(Date.parse(p2_start))) this.period2_start_dateControl.setValue(new Date(p2_start));
     if (p2_end && !isNaN(Date.parse(p2_end))) this.period2_end_dateControl.setValue(new Date(p2_end));
+    
 
-    this.start_dateInput = formatDate(this.start_dateControl.value, 'd MMM y', 'en-US');
-    this.end_dateInput = formatDate(this.end_dateControl.value, 'd MMM y', 'en-US');
-    this.period2_start_dateInput = this.period2_start_dateControl.value
-      ? formatDate(this.period2_start_dateControl.value, 'd MMM y', 'en-US')
-      : "";
-    this.period2_end_dateInput = this.period2_end_dateControl.value
-      ? formatDate(this.period2_end_dateControl.value, 'd MMM y', 'en-US')
-      : "";
+    const fmt = (d: Date) => d ? formatDate(d, 'd MMM y', 'en-US') : "";
+    this.start_dateInput = fmt(this.start_dateControl.value);
+    this.end_dateInput = fmt(this.end_dateControl.value);
+    this.period2_start_dateInput = fmt(this.period2_start_dateControl.value);
+    this.period2_end_dateInput = fmt(this.period2_end_dateControl.value);
+  }
+
+  private pick(control: FormControl, evt: any): string {
+    if (!evt.value) return "";
+    const d = new Date(evt.value);
+    d.setHours(0, 0, 0, 0);
+    control.setValue(d);
+    return formatDate(d, 'd MMM y', 'en-US');
   }
 
   start_dateChange(evt) {
-    this.start_dateInput = formatDate(evt.value, 'd MMM y', 'en-US');
+    this.start_dateInput = this.pick(this.start_dateControl, evt);
     this.paginator.pageIndex = 0;
     this.refresh.next();
   }
 
   end_dateChange(evt) {
-    this.end_dateInput = formatDate(evt.value, 'd MMM y', 'en-US');
+    this.end_dateInput = this.pick(this.end_dateControl, evt);
     this.paginator.pageIndex = 0;
     this.refresh.next();
   }
 
   period2_start_dateChange(evt) {
-    this.period2_start_dateInput = evt.value ? formatDate(evt.value, 'd MMM y', 'en-US') : "";
+    this.period2_start_dateInput = this.pick(this.period2_start_dateControl, evt);
     this.paginator.pageIndex = 0;
     this.refresh.next();
   }
 
   period2_end_dateChange(evt) {
-    this.period2_end_dateInput = evt.value ? formatDate(evt.value, 'd MMM y', 'en-US') : "";
+    this.period2_end_dateInput = this.pick(this.period2_end_dateControl, evt);
     this.paginator.pageIndex = 0;
     this.refresh.next();
+  }
+
+  get periodModeLabel(): string {
+    return getWaterfallPeriodLabel(
+      this.start_dateControl.value,
+      this.end_dateControl.value,
+      this.period2_start_dateControl.value,
+      this.period2_end_dateControl.value
+    );
   }
 
   /** Kode kategori singkat untuk ditampilkan pada baris data. */
@@ -335,7 +350,18 @@ export class PeProdWaterfallListComponent implements OnInit, OnDestroy {
   }
 
   addRow() {
-    this.router.navigate(['pe', 'waterfall', 'add']);
+    this.router.navigate(['pe', 'waterfall', 'add'], {
+      queryParams: {
+        start_date: this.start_dateControl.value.toISOString(),
+        end_date: this.end_dateControl.value.toISOString(),
+        period2_start_date: this.period2_start_dateControl.value
+          ? this.period2_start_dateControl.value.toISOString()
+          : null,
+        period2_end_date: this.period2_end_dateControl.value
+          ? this.period2_end_dateControl.value.toISOString()
+          : null
+      }
+    });
   }
 
   openChart() {

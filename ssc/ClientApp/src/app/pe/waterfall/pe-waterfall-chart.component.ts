@@ -10,6 +10,7 @@ more(Highcharts);
 
 import { PeProdWaterfallChart } from './pe-prod-waterfall';
 import { PeProdWaterfallService } from './pe-prod-waterfall.service';
+import { getWaterfallPeriodLabel, getWaterfallPeriodRanges, PeWaterfallPeriodMode } from './pe-waterfall-period';
 import { SnackbarService, SnackbarApi } from '../../snackbar.service';
 import { TitleService } from '../../navigation/title/title.service';
 
@@ -43,7 +44,6 @@ export class PeWaterfallChartComponent implements OnInit {
   period2_start_dateInput = "";
   period2_end_dateControl = new FormControl(null);
   period2_end_dateInput = "";
-
   chart_title = "";
   chart_subtitle = "";
   tabel_breakdown: WaterfallTableRow[] = [];
@@ -83,13 +83,14 @@ export class PeWaterfallChartComponent implements OnInit {
   }
 
   private initDate() {
-    var today = new Date();
-    today.setHours(0, 0, 0, 0);
-    var defStart = new Date(today);
-    defStart.setDate(defStart.getDate() - 7);
+    var mode = this.route.snapshot.queryParamMap.get('period_mode');
+    var initialMode: PeWaterfallPeriodMode = mode === 'weekly' ? 'weekly' : 'daily';
+    var ranges = getWaterfallPeriodRanges(initialMode);
 
-    this.start_dateControl.setValue(defStart, { emitEvent: false });
-    this.end_dateControl.setValue(today, { emitEvent: false });
+    this.start_dateControl.setValue(ranges.period1Start, { emitEvent: false });
+    this.end_dateControl.setValue(ranges.period1End, { emitEvent: false });
+    this.period2_start_dateControl.setValue(ranges.period2Start, { emitEvent: false });
+    this.period2_end_dateControl.setValue(ranges.period2End, { emitEvent: false });
 
     var p_start = this.route.snapshot.queryParamMap.get('start_date');
     var p_end = this.route.snapshot.queryParamMap.get('end_date');
@@ -99,6 +100,10 @@ export class PeWaterfallChartComponent implements OnInit {
     if (p_end && !isNaN(Date.parse(p_end))) this.end_dateControl.setValue(new Date(p_end), { emitEvent: false });
     if (p2_start && !isNaN(Date.parse(p2_start))) this.period2_start_dateControl.setValue(new Date(p2_start), { emitEvent: false });
     if (p2_end && !isNaN(Date.parse(p2_end))) this.period2_end_dateControl.setValue(new Date(p2_end), { emitEvent: false });
+    if (!mode && (p_start || p_end) && !p2_start && !p2_end) {
+      this.period2_start_dateControl.setValue(null, { emitEvent: false });
+      this.period2_end_dateControl.setValue(null, { emitEvent: false });
+    }
 
     this.start_dateInput = this.formatDate(this.start_dateControl.value);
     this.end_dateInput = this.formatDate(this.end_dateControl.value);
@@ -125,6 +130,15 @@ export class PeWaterfallChartComponent implements OnInit {
 
   period2_end_dateChange(evt) {
     this.period2_end_dateInput = this.formatDate(evt.value);
+  }
+
+  get periodModeLabel(): string {
+    return getWaterfallPeriodLabel(
+      this.start_dateControl.value,
+      this.end_dateControl.value,
+      this.period2_start_dateControl.value,
+      this.period2_end_dateControl.value
+    );
   }
 
   private formatDate(value: Date): string {
@@ -214,7 +228,6 @@ export class PeWaterfallChartComponent implements OnInit {
 
   //   this.tabel_breakdown = rows;
   // }
-
   private buildChart(data: PeProdWaterfallChart) {
 
     var total_start = this.toNumber(data.total_start);

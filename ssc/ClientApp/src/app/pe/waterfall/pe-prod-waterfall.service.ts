@@ -8,7 +8,9 @@ import {
 	PeProdWaterfallApi,
 	PeProdWaterfallChart,
 	PeProdWaterfallKategori,
-	PeProdWaterfallWell
+	PeProdWaterfallWell,
+	PeDailyAggregateNetApi,
+	PeDailyAggregateNet
 } from './pe-prod-waterfall';
 
 @Injectable({
@@ -90,6 +92,26 @@ export class PeProdWaterfallService {
 		return this.http.get<any>(this.apiUrl + '/Wells', {
 			params: params
 		}).pipe(map(res => res["items"]));
+	}
+
+	/** Top sumur berdasarkan net aggregate untuk rentang yang dipilih. */
+	getAggregateNetTop(
+		start_date: Date,
+		end_date: Date,
+		order: 'asc' | 'desc'
+	): Observable<PeDailyAggregateNet[]> {
+		return this.http.get<PeDailyAggregateNetApi>('/api/pe/daily/delta', {
+			params: {
+				startDate: start_date.toISOString(),
+				endDate: end_date.toISOString(),
+				mode: 'daily_average',
+				sort: 'fig_curr_net',
+				order: order,
+				page: '0',
+				pagesize: '10',
+				groupBy: 'well'
+			}
+		}).pipe(map(res => res.items));
 	}
 
 	/** Data chart: rata-rata produksi dan delta kategori untuk dua periode. */

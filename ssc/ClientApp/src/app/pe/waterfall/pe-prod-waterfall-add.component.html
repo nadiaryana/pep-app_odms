@@ -39,15 +39,9 @@
   </div>
 
   <div class="kategori-control">
-    <mat-form-field class="filter" floatLabel="never">
-      <mat-label>Kategori</mat-label>
-      <mat-select [(ngModel)]="selectedKategori">
-        <mat-option *ngFor="let k of kategoriList" [value]="k.code">{{k.label}}</mat-option>
-      </mat-select>
-    </mat-form-field>
-    <button mat-icon-button type="button" aria-label="Tambah kategori"
+    <button mat-button type="button" aria-label="Tambah kategori"
       (click)="showAddKategori = !showAddKategori">
-      <mat-icon>add</mat-icon>
+      <mat-icon>add</mat-icon> Tambah Kategori
     </button>
   </div>
 
@@ -91,8 +85,18 @@
 
   <div [formGroup]="waterfallForm">
     <ng-container formArrayName="wells">
-      <mat-grid-list cols="16" *ngFor="let row of wellsForm.controls; let index=index">
-        <mat-grid-tile [colspan]="4" [rowspan]="1">
+      <mat-grid-list cols="20" *ngFor="let row of wellsForm.controls; let index=index">
+        <mat-grid-tile [colspan]="3" [rowspan]="1">
+          <mat-form-field [formGroupName]="index">
+            <mat-label>Kategori</mat-label>
+            <mat-select formControlName="kategori" required>
+              <mat-option *ngFor="let k of kategoriList" [value]="k.code">{{k.label}}</mat-option>
+            </mat-select>
+            <mat-error *ngIf="showKategoriError(index)">Kategori wajib dipilih</mat-error>
+          </mat-form-field>
+        </mat-grid-tile>
+
+        <mat-grid-tile [colspan]="2" [rowspan]="1">
           <mat-form-field [formGroupName]="index">
             <mat-label>Select Well</mat-label>
             <mat-select #wellSelect formControlName="well" required (selectionChange)="wellChange(index, $event)">
@@ -131,7 +135,7 @@
           </mat-form-field>
         </mat-grid-tile>
 
-        <mat-grid-tile [colspan]="3" [rowspan]="1">
+        <mat-grid-tile [colspan]="4" [rowspan]="1">
           <mat-form-field [formGroupName]="index">
             <mat-label>Remarks</mat-label>
             <input matInput formControlName="remarks" placeholder="keterangan">

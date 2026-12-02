@@ -9,6 +9,8 @@ import { PeProdWaterfallService } from './pe-prod-waterfall.service';
 import { SnackbarService, SnackbarApi } from '../../snackbar.service';
 import { DialogService } from '../../dialog.service';
 import { TitleService } from '../../navigation/title/title.service';
+import { getWaterfallPeriodRanges } from './pe-waterfall-period';
+import { ActivatedRoute } from '@angular/router';   // gabungkan dengan import Router yang sudah ada
 
 @Component({
   selector: 'app-pe-prod-waterfall-add',
@@ -23,7 +25,6 @@ export class PeProdWaterfallAddComponent implements OnInit {
   showAddKategori = false;
 
   kategoriList: PeProdWaterfallKategori[] = [];
-  selectedKategori = "";
   kategoriForm: FormGroup;
 
   start_dateControl = new FormControl(null);
@@ -78,7 +79,12 @@ export class PeProdWaterfallAddComponent implements OnInit {
   loadKategori() {
     this.service.getKategori().subscribe(res => {
       this.kategoriList = res;
-      if (!this.selectedKategori && res.length > 0) this.selectedKategori = res[0].code;
+      if (res.length > 0) {
+        this.wellsForm.controls.forEach(control => {
+          var kategoriControl = (control as FormGroup).get('kategori');
+          if (!kategoriControl.value) kategoriControl.setValue(res[0].code);
+        });
+      }
     });
   }
 
@@ -103,7 +109,6 @@ export class PeProdWaterfallAddComponent implements OnInit {
     this.service.addKategori(code, name).subscribe(kategori => {
       this.isAddingKategori = false;
       this.kategoriList = this.kategoriList.concat([kategori]).sort((a, b) => a.order - b.order);
-      this.selectedKategori = kategori.code;
       this.kategoriForm.reset();
       this.showAddKategori = false;
       this.snackbarService.status.next(new SnackbarApi(true, "Kategori berhasil ditambahkan.", 'dismiss'));
@@ -185,8 +190,9 @@ export class PeProdWaterfallAddComponent implements OnInit {
     return this.waterfallForm.get('wells') as FormArray;
   }
 
-  private createWellForm(): FormGroup {
+  private createWellForm(kategoriCode: string = null): FormGroup {
     return this.formBuilder.group({
+      kategori: [kategoriCode || (this.kategoriList.length > 0 ? this.kategoriList[0].code : ''), Validators.required],
       well: ['', Validators.required],
       delta_prod: [null],
       remarks: ['']
@@ -195,7 +201,9 @@ export class PeProdWaterfallAddComponent implements OnInit {
 
   /** Baris kosong baru, seperti tombol add pada form lain. */
   addWellForm() {
-    this.wellsForm.push(this.createWellForm());
+    var previousRow = this.wellsForm.at(this.wellsForm.length - 1) as FormGroup;
+    var kategoriCode = previousRow.get('kategori').value;
+    this.wellsForm.push(this.createWellForm(kategoriCode));
   }
 
   removeWellForm(index: number) {
@@ -261,6 +269,11 @@ export class PeProdWaterfallAddComponent implements OnInit {
     return control.hasError('required') && (control.touched || control.dirty);
   }
 
+  showKategoriError(index: number): boolean {
+    var control = (this.wellsForm.at(index) as FormGroup).get('kategori');
+    return control.hasError('required') && (control.touched || control.dirty);
+  }
+
   /** Selisih rata-rata net kedua periode dipakai sebagai nilai awal Delta Prod. */
   wellChange(index: number, evt: any) {
     // pencarian dikosongkan agar daftar penuh tampil lagi saat dropdown dibuka ulang
@@ -298,8 +311,8 @@ export class PeProdWaterfallAddComponent implements OnInit {
         'dismiss'));
       return;
     }
-    if (!this.selectedKategori) {
-      this.snackbarService.status.next(new SnackbarApi(true, "Pilih kategori terlebih dahulu.", 'dismiss'));
+    if (this.filledRows.some(row => !row.get('kategori').value)) {
+      this.snackbarService.status.next(new SnackbarApi(true, "Pilih kategori untuk setiap sumur.", 'dismiss'));
       return;
     }
     if (this.filledRows.length == 0) {
@@ -318,7 +331,7 @@ export class PeProdWaterfallAddComponent implements OnInit {
       null,
       this.start_dateControl.value,
       this.end_dateControl.value,
-      this.selectedKategori,
+      row.get('kategori').value,
       row.get('well').value,
       this.roundDelta(row.get('delta_prod').value),
       row.get('remarks').value || "",

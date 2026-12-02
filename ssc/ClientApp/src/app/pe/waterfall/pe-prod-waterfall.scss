@@ -96,7 +96,7 @@ ng::host .mat-horizontal-stepper-content {
   display: flex;
   align-items: center;
   align-self: flex-end;
-  width: 500px;
+  width: auto;
 }
 
 .kategori-add-form {
@@ -204,6 +204,60 @@ ng::host .mat-horizontal-stepper-content {
 
 .action-bar {
   padding: 12px 4px;
+}
+
+.aggregate-net-top10 {
+  margin: 8px 4px 16px;
+}
+
+.aggregate-net-top10 h3,
+.aggregate-net-period h4,
+.aggregate-net-ranking h5 {
+  margin: 8px 0;
+  font-weight: 500;
+}
+
+.aggregate-net-periods,
+.aggregate-net-rankings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.aggregate-net-period {
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid #e0e0e0;
+  border-radius: 4px;
+}
+
+.aggregate-net-ranking {
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.aggregate-net-ranking table {
+  border-collapse: collapse;
+}
+
+.aggregate-net-ranking th,
+.aggregate-net-ranking td {
+  padding: 4px 6px;
+  white-space: nowrap;
+}
+
+.aggregate-net-loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 0;
+}
+
+@media (max-width: 900px) {
+  .aggregate-net-periods,
+  .aggregate-net-rankings {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* pencarian di dalam dropdown Select Well */
