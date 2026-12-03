@@ -10,9 +10,19 @@
   padding: 0 16px;
 }
 
+/* layar sempit: filter & tombol turun ke baris berikutnya, tidak saling menempel */
+.waterfall-list-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  column-gap: 16px;
+}
+
 .waterfall-list-toolbar > button.mat-button {
   align-self: flex-end;
-  margin-bottom: 8px;
+  margin: 0 0 8px 0;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 mat-card { 

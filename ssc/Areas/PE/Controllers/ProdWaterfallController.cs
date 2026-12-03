@@ -389,10 +389,11 @@ namespace ssc.Areas.PE.Controllers
                 if (String.IsNullOrWhiteSpace(item.well))
                     continue;
 
-                // satu sumur hanya boleh muncul sekali per periode
+                // satu sumur hanya boleh muncul sekali per periode, kategori juga harus sama untuk cek exists
                 var exists = _prod_waterfall.Find(
                     PeriodFilter(item.start_date, item.end_date, item.period2_start_date, item.period2_end_date) &
-                    Builders<ProdWaterfall>.Filter.Eq(t => t.well, item.well)
+                    Builders<ProdWaterfall>.Filter.Eq(t => t.well, item.well) &
+                    Builders<ProdWaterfall>.Filter.Eq(t => t.kategori, item.kategori)
                 ).FirstOrDefault();
 
                 if (exists != null)
@@ -465,14 +466,22 @@ namespace ssc.Areas.PE.Controllers
             DateTime? period2End = null)
         {
             var filter = Builders<ProdWaterfall>.Filter.Ne("a", "b");
-            if (start.HasValue) filter = filter & Builders<ProdWaterfall>.Filter.Eq(t => t.start_date, start);
-            if (end.HasValue) filter = filter & Builders<ProdWaterfall>.Filter.Eq(t => t.end_date, end);
-            if (period2Start.HasValue) filter = filter & Builders<ProdWaterfall>.Filter.Eq(t => t.period2_start_date, period2Start);
+            if (start.HasValue) filter = filter & SameDay(t => t.start_date, start.Value);
+            if (end.HasValue) filter = filter & SameDay(t => t.end_date, end.Value);
+            if (period2Start.HasValue) filter = filter & SameDay(t => t.period2_start_date, period2Start.Value);
             else if (start.HasValue) filter = filter & Builders<ProdWaterfall>.Filter.Eq(t => t.period2_start_date, (DateTime?)null);
-            if (period2End.HasValue) filter = filter & Builders<ProdWaterfall>.Filter.Eq(t => t.period2_end_date, period2End);
+            if (period2End.HasValue) filter = filter & SameDay(t => t.period2_end_date, period2End.Value);
             else if (start.HasValue) filter = filter & Builders<ProdWaterfall>.Filter.Eq(t => t.period2_end_date, (DateTime?)null);
 
             return filter;
+        }
+
+        /// <summary>Cocokkan tanggalnya saja (jam diabaikan): field >= tanggal 00:00 dan &lt; besoknya.</summary>
+        private static FilterDefinition<ProdWaterfall> SameDay(System.Linq.Expressions.Expression<Func<ProdWaterfall, DateTime?>> field, DateTime date)
+        {
+            var day = (date.Kind == DateTimeKind.Utc ? date.ToLocalTime() : date).Date;
+            return Builders<ProdWaterfall>.Filter.Gte(field, (DateTime?)day) &
+                   Builders<ProdWaterfall>.Filter.Lt(field, (DateTime?)day.AddDays(1));
         }
 
         private static bool IsValidPeriod(DateTime? start, DateTime? end)
