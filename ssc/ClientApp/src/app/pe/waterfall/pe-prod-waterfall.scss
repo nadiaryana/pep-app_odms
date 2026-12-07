@@ -1,13 +1,52 @@
 .container-top-bar {
   // margin-right: 21.5%;
   margin-top: 30px;
-  text-align: right,
+  // text-align: right,
+  align-items: flex-start !important;
 }
 
 .container-top-bar > button.mat-button {
   height: 36px;
   line-height: 36px;
   padding: 0 16px;
+  margin-top: 10px;
+}
+
+.waterfall-list-header {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch !important;
+  gap: 8px;
+}
+
+.waterfall-tabs {
+  display: flex;
+  width: 100%;
+  gap: 4px;
+  padding: 4px;
+  border-bottom: 1px solid #e0e0e0;
+}
+
+.waterfall-tabs button {
+  flex: 1;
+  font-size: 16px;
+  color: #444;
+  border-radius: 8px;
+  background: transparent;
+  // margin-bottom: 50px;
+}
+
+.waterfall-tabs button.tab-weekly.active {
+  background-color: #3218d9;
+  color: #ebedfa;
+  font-weight: 500;
+  
+}
+
+.waterfall-tabs button.tab-daily.active {
+  background-color: #d9232e;
+  color: #fbf2f2;
+  font-weight: 500;
 }
 
 /* layar sempit: filter & tombol turun ke baris berikutnya, tidak saling menempel */
@@ -16,6 +55,7 @@
   flex-wrap: wrap;
   align-items: flex-end;
   column-gap: 16px;
+  row-gap: 4px;
 }
 
 .waterfall-list-toolbar > button.mat-button {
@@ -102,10 +142,56 @@ ng::host .mat-horizontal-stepper-content {
   width: 200px;
 }
 
+.waterfall-periods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+}
+
+.waterfall-period {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.waterfall-period > label {
+  color: #555;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.waterfall-period-dates {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.waterfall-period-dates .waterfall-date-filter {
+  width: 140px;
+}
+
+.waterfall-datepicker-hidden {
+  position: absolute;
+  width: 0;
+  height: 100%;
+  border: none;
+}
+
+.waterfall-date-separator {
+  color: #999;
+}
+
+::ng-deep .mat-select-panel.kategori-panel {
+  margin-top: 28px; // geser panel ke bawah field, tidak menutupi
+  min-width: 320px; // nama kategori panjang tidak terpotong
+}
+
 .kategori-control {
   display: flex;
   align-items: center;
-  align-self: flex-end;
+  align-self: flex-start;
+  margin-top: 36px;
+  height: 56px;
   width: auto;
 }
 

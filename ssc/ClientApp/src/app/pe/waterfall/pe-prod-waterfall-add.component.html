@@ -89,7 +89,8 @@
         <mat-grid-tile [colspan]="3" [rowspan]="1">
           <mat-form-field [formGroupName]="index">
             <mat-label>Kategori</mat-label>
-            <mat-select formControlName="kategori" required>
+            <mat-select formControlName="kategori" required disableOptionCentering
+            [panelClass]="'kategori-panel'">
               <mat-option *ngFor="let k of kategoriList" [value]="k.code">{{k.label}}</mat-option>
             </mat-select>
             <mat-error *ngIf="showKategoriError(index)">Kategori wajib dipilih</mat-error>
@@ -99,7 +100,7 @@
         <mat-grid-tile [colspan]="2" [rowspan]="1">
           <mat-form-field [formGroupName]="index">
             <mat-label>Select Well</mat-label>
-            <mat-select #wellSelect formControlName="well" required (selectionChange)="wellChange(index, $event)">
+            <mat-select #wellSelect formControlName="well" required disableOptionCentering (selectionChange)="wellChange(index, $event)">
               <div class="well-search" (click)="$event.stopPropagation()">
                 <input type="text" placeholder="Cari sumur..." [value]="wellSearch[index] || ''"
                   (input)="onWellSearch(index, $event.target.value)"

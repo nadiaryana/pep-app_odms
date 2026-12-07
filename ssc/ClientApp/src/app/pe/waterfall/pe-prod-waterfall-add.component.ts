@@ -1,6 +1,6 @@
 import { Component, HostListener, OnInit } from '@angular/core';
 import { FormBuilder, FormArray, FormControl, FormGroup, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { formatDate } from '@angular/common';
 import { Observable } from 'rxjs';
 
@@ -10,7 +10,6 @@ import { SnackbarService, SnackbarApi } from '../../snackbar.service';
 import { DialogService } from '../../dialog.service';
 import { TitleService } from '../../navigation/title/title.service';
 import { getWaterfallPeriodRanges } from './pe-waterfall-period';
-import { ActivatedRoute } from '@angular/router';   // gabungkan dengan import Router yang sudah ada
 
 @Component({
   selector: 'app-pe-prod-waterfall-add',
@@ -19,6 +18,7 @@ import { ActivatedRoute } from '@angular/router';   // gabungkan dengan import R
 })
 export class PeProdWaterfallAddComponent implements OnInit {
 
+  periodMode: 'weekly' | 'daily' = 'weekly';
   isLoading = false;
   isSaving = false;
   isAddingKategori = false;
@@ -50,6 +50,7 @@ export class PeProdWaterfallAddComponent implements OnInit {
     private snackbarService: SnackbarService,
     private dialogService: DialogService,
     private titleService: TitleService,
+    private route: ActivatedRoute,
   ) { }
 
   ngOnInit() {
@@ -72,19 +73,43 @@ export class PeProdWaterfallAddComponent implements OnInit {
       name: ['', [Validators.required, Validators.maxLength(100)]]
     });
 
+    this.initDatesFromRoute();
     this.loadKategori();
     this.loadWells();
+  }
+
+  private initDatesFromRoute() {
+    const params = this.route.snapshot.queryParamMap;
+    this.periodMode = params.get('period_mode') === 'daily' ? 'daily' : 'weekly';
+    const ranges = getWaterfallPeriodRanges(this.periodMode);
+    const dateFromParam = (key: string, fallback: Date): Date => {
+      const value = params.get(key);
+      if (!value || isNaN(Date.parse(value))) return fallback;
+      const date = new Date(value);
+      date.setHours(0, 0, 0, 0);
+      return date;
+    };
+
+    this.start_dateControl.setValue(dateFromParam('start_date', ranges.period1Start), { emitEvent: false });
+    this.end_dateControl.setValue(dateFromParam('end_date', ranges.period1End), { emitEvent: false });
+    this.period2_start_dateControl.setValue(dateFromParam('period2_start_date', ranges.period2Start), { emitEvent: false });
+    this.period2_end_dateControl.setValue(dateFromParam('period2_end_date', ranges.period2End), { emitEvent: false });
+
+    this.start_dateInput = formatDate(this.start_dateControl.value, 'd MMM y', 'en-US');
+    this.end_dateInput = formatDate(this.end_dateControl.value, 'd MMM y', 'en-US');
+    this.period2_start_dateInput = formatDate(this.period2_start_dateControl.value, 'd MMM y', 'en-US');
+    this.period2_end_dateInput = formatDate(this.period2_end_dateControl.value, 'd MMM y', 'en-US');
   }
 
   loadKategori() {
     this.service.getKategori().subscribe(res => {
       this.kategoriList = res;
-      if (res.length > 0) {
-        this.wellsForm.controls.forEach(control => {
-          var kategoriControl = (control as FormGroup).get('kategori');
-          if (!kategoriControl.value) kategoriControl.setValue(res[0].code);
-        });
-      }
+      // if (res.length > 0) {
+      //   this.wellsForm.controls.forEach(control => {
+      //     var kategoriControl = (control as FormGroup).get('kategori');
+      //     if (!kategoriControl.value) kategoriControl.setValue(res[0].code);
+      //   });
+      // }
     });
   }
 
@@ -192,7 +217,8 @@ export class PeProdWaterfallAddComponent implements OnInit {
 
   private createWellForm(kategoriCode: string = null): FormGroup {
     return this.formBuilder.group({
-      kategori: [kategoriCode || (this.kategoriList.length > 0 ? this.kategoriList[0].code : ''), Validators.required],
+      // kategori: [kategoriCode || (this.kategoriList.length > 0 ? this.kategoriList[0].code : ''), Validators.required],
+      kategori: [kategoriCode || null, Validators.required],
       well: ['', Validators.required],
       delta_prod: [null],
       remarks: ['']
@@ -359,6 +385,7 @@ export class PeProdWaterfallAddComponent implements OnInit {
   backToList() {
     this.router.navigate(['pe', 'waterfall', 'list'], {
       queryParams: {
+        period_mode: this.periodMode,
         start_date: this.start_dateControl.value ? this.start_dateControl.value.toISOString() : null,
         end_date: this.end_dateControl.value ? this.end_dateControl.value.toISOString() : null,
         period2_start_date: this.period2_start_dateControl.value ? this.period2_start_dateControl.value.toISOString() : null,

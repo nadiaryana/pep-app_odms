@@ -22,6 +22,7 @@ namespace ssc.Areas.PE.Controllers
         private readonly IMongoCollection<ProdWaterfall> _prod_waterfall;
         private readonly IMongoCollection<ProdWaterfallKategori> _kategori;
         private readonly IMongoCollection<Daily> _daily;
+        private readonly IMongoCollection<Production> _production;
 
 
         private static readonly ProdWaterfallKategori[] DefaultKategori = new[]
@@ -38,6 +39,7 @@ namespace ssc.Areas.PE.Controllers
             _prod_waterfall = database.GetCollection<ProdWaterfall>("prod_waterfall");
             _kategori = database.GetCollection<ProdWaterfallKategori>("prod_waterfall_kategori");
             _daily = DailyCommon._daily;
+            _production = DailyCommon._production;
         }
 
 
@@ -205,14 +207,12 @@ namespace ssc.Areas.PE.Controllers
                 .OrderBy(g => OrderOf(master, g.kategori))
                 .ToList();
 
-            // var total_start = AverageWellProduction(start_date, end_date).Values.Sum();
-            // var total_end = AverageWellProduction(period2_start_date, period2_end_date).Values.Sum();
             var total_start = hasPeriod2
-                ? AverageWellProduction(start_date, end_date).Values.Sum()
-                : WellProduction(start_date).Values.Sum();
+                ? AverageDailyOperation(start_date, end_date)
+                : DailyOperation(start_date);
             var total_end = hasPeriod2
-                ? AverageWellProduction(period2_start_date, period2_end_date).Values.Sum()
-                : WellProduction(end_date).Values.Sum();
+                ? AverageDailyOperation(period2_start_date, period2_end_date)
+                : DailyOperation(end_date);
             var explained = categories.Sum(c => c.delta_prod);
 
             var breakdown = items
@@ -537,6 +537,38 @@ namespace ssc.Areas.PE.Controllers
             }
 
             return result;
+        }
+
+        private decimal DailyOperation(DateTime? date)
+        {
+            if (!date.HasValue)
+                return 0m;
+
+            var dayStart = date.Value.Date;
+            var dayEnd = dayStart.AddDays(1);
+            return _production.Find(t => t.date >= dayStart && t.date < dayEnd)
+                .Project<Production>(DailyCommon._fields_production)
+                .ToList()
+                .Sum(t => t.operation ?? 0m);
+        }
+
+        private decimal AverageDailyOperation(DateTime? start_date, DateTime? end_date)
+        {
+            if (!start_date.HasValue || !end_date.HasValue ||
+                start_date.Value.Date > end_date.Value.Date)
+                return 0m;
+
+            var start = start_date.Value;
+            var endExclusive = end_date.Value.AddDays(1);
+            var dailyOperations = _production.Find(t => t.date >= start && t.date < endExclusive)
+                .Project<Production>(DailyCommon._fields_production)
+                .ToList()
+                .Where(t => t.date.HasValue)
+                .GroupBy(t => t.date.Value.Date)
+                .Select(day => day.Sum(t => t.operation ?? 0m))
+                .ToList();
+
+            return dailyOperations.Count == 0 ? 0m : dailyOperations.Average();
         }
 
 

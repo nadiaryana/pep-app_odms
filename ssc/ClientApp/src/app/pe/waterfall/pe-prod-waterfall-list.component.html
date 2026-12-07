@@ -1,61 +1,111 @@
-<div class="container-top-bar waterfall-list-toolbar" [ngClass.gt-sm]="'top-flow'" [ngClass.lt-md]="'top-flow-xs'">
-
-  <!-- <span class="period-title">Mode otomatis: {{periodModeLabel}}</span> -->
-
-  <div class="period-group">
-    <span class="period-title">Periode 1</span>
-    <div class="period-dates">
-      <mat-form-field class="filter" floatLabel="never">
-        <mat-label>Start Date</mat-label>
-        <input matInput [matDatepicker]="start_datePicker" [formControl]="start_dateControl" (dateChange)="start_dateChange($event)">
-        <mat-datepicker-toggle matSuffix [for]="start_datePicker"></mat-datepicker-toggle>
-        <mat-datepicker #start_datePicker></mat-datepicker>
-      </mat-form-field>
-
-      <mat-form-field class="filter" floatLabel="never">
-        <mat-label>End Date</mat-label>
-        <input matInput [matDatepicker]="end_datePicker" [formControl]="end_dateControl" (dateChange)="end_dateChange($event)">
-        <mat-datepicker-toggle matSuffix [for]="end_datePicker"></mat-datepicker-toggle>
-        <mat-datepicker #end_datePicker></mat-datepicker>
-      </mat-form-field>
-    </div>
+<div class="container-top-bar waterfall-list-header">
+  <div class="waterfall-tabs">
+    <button mat-button class="tab-weekly" [class.active]="activeTab === 'weekly'"
+      (click)="setActiveTab('weekly')">Weekly</button>
+    <button mat-button class="tab-daily" [class.active]="activeTab === 'daily'"
+      (click)="setActiveTab('daily')">Daily</button>
   </div>
 
-  <div class="period-group">
-    <span class="period-title">Periode 2</span>
-    <div class="period-dates">
-      <mat-form-field class="filter" floatLabel="never">
-        <mat-label>Start Date</mat-label>
-        <input matInput [matDatepicker]="period2_start_datePicker" [formControl]="period2_start_dateControl" (dateChange)="period2_start_dateChange($event)">
-        <mat-datepicker-toggle matSuffix [for]="period2_start_datePicker"></mat-datepicker-toggle>
-        <mat-datepicker #period2_start_datePicker></mat-datepicker>
-      </mat-form-field>
-
-      <mat-form-field class="filter" floatLabel="never">
-        <mat-label>End Date</mat-label>
-        <input matInput [matDatepicker]="period2_end_datePicker" [formControl]="period2_end_dateControl" (dateChange)="period2_end_dateChange($event)">
-        <mat-datepicker-toggle matSuffix [for]="period2_end_datePicker"></mat-datepicker-toggle>
-        <mat-datepicker #period2_end_datePicker></mat-datepicker>
-      </mat-form-field>
+  <div class="waterfall-list-toolbar">
+    <div class="waterfall-periods" *ngIf="activeTab === 'weekly'">
+      <div class="waterfall-period">
+        <label>Week 1</label>
+        <div class="waterfall-period-dates">
+          <mat-form-field class="waterfall-date-filter" floatLabel="never">
+            <input matInput class="waterfall-datepicker-hidden" [matDatepicker]="weekly_start_datePicker"
+              [formControl]="weekly_start_dateControl" (dateChange)="weekly_start_dateChange($event)" readonly>
+            <input matInput [value]="weekly_start_dateInput" disabled>
+            <mat-datepicker-toggle matSuffix [for]="weekly_start_datePicker" [disabled]="isLoadingResults"></mat-datepicker-toggle>
+            <mat-datepicker #weekly_start_datePicker></mat-datepicker>
+          </mat-form-field>
+          <span class="waterfall-date-separator">-</span>
+          <mat-form-field class="waterfall-date-filter" floatLabel="never">
+            <input matInput class="waterfall-datepicker-hidden" [matDatepicker]="weekly_end_datePicker"
+              [formControl]="weekly_end_dateControl" (dateChange)="weekly_end_dateChange($event)" readonly>
+            <input matInput [value]="weekly_end_dateInput" disabled>
+            <mat-datepicker-toggle matSuffix [for]="weekly_end_datePicker" [disabled]="isLoadingResults"></mat-datepicker-toggle>
+            <mat-datepicker #weekly_end_datePicker></mat-datepicker>
+          </mat-form-field>
+        </div>
+      </div>
+      <div class="waterfall-period">
+        <label>Week 2</label>
+        <div class="waterfall-period-dates">
+          <mat-form-field class="waterfall-date-filter" floatLabel="never">
+            <input matInput class="waterfall-datepicker-hidden" [matDatepicker]="start_datePicker"
+              [formControl]="start_dateControl" (dateChange)="start_dateChange($event)" readonly>
+            <input matInput [value]="start_dateInput" disabled>
+            <mat-datepicker-toggle matSuffix [for]="start_datePicker" [disabled]="isLoadingResults"></mat-datepicker-toggle>
+            <mat-datepicker #start_datePicker></mat-datepicker>
+          </mat-form-field>
+          <span class="waterfall-date-separator">-</span>
+          <mat-form-field class="waterfall-date-filter" floatLabel="never">
+            <input matInput class="waterfall-datepicker-hidden" [matDatepicker]="end_datePicker"
+              [formControl]="end_dateControl" (dateChange)="end_dateChange($event)" readonly>
+            <input matInput [value]="end_dateInput" disabled>
+            <mat-datepicker-toggle matSuffix [for]="end_datePicker" [disabled]="isLoadingResults"></mat-datepicker-toggle>
+            <mat-datepicker #end_datePicker></mat-datepicker>
+          </mat-form-field>
+        </div>
+      </div>
     </div>
+
+    <div class="waterfall-periods" *ngIf="activeTab === 'daily'">
+      <div class="waterfall-period">
+        <label>Day 1</label>
+        <div class="waterfall-period-dates">
+          <mat-form-field class="waterfall-date-filter" floatLabel="never">
+            <input matInput class="waterfall-datepicker-hidden" [matDatepicker]="daily1StartPicker"
+              [formControl]="daily1StartControl" (dateChange)="daily1StartChange($event)" readonly>
+            <input matInput [value]="daily1StartInput" disabled>
+            <mat-datepicker-toggle matSuffix [for]="daily1StartPicker" [disabled]="isLoadingResults"></mat-datepicker-toggle>
+            <mat-datepicker #daily1StartPicker></mat-datepicker>
+          </mat-form-field>
+          <span class="waterfall-date-separator">-</span>
+          <mat-form-field class="waterfall-date-filter" floatLabel="never">
+            <input matInput class="waterfall-datepicker-hidden" [matDatepicker]="daily1EndPicker"
+              [formControl]="daily1EndControl" (dateChange)="daily1EndChange($event)" readonly>
+            <input matInput [value]="daily1EndInput" disabled>
+            <mat-datepicker-toggle matSuffix [for]="daily1EndPicker" [disabled]="isLoadingResults"></mat-datepicker-toggle>
+            <mat-datepicker #daily1EndPicker></mat-datepicker>
+          </mat-form-field>
+        </div>
+      </div>
+      <div class="waterfall-period">
+        <label>Day 2</label>
+        <div class="waterfall-period-dates">
+          <mat-form-field class="waterfall-date-filter" floatLabel="never">
+            <input matInput class="waterfall-datepicker-hidden" [matDatepicker]="daily2StartPicker"
+              [formControl]="daily2StartControl" (dateChange)="daily2StartChange($event)" readonly>
+            <input matInput [value]="daily2StartInput" disabled>
+            <mat-datepicker-toggle matSuffix [for]="daily2StartPicker" [disabled]="isLoadingResults"></mat-datepicker-toggle>
+            <mat-datepicker #daily2StartPicker></mat-datepicker>
+          </mat-form-field>
+          <span class="waterfall-date-separator">-</span>
+          <mat-form-field class="waterfall-date-filter" floatLabel="never">
+            <input matInput class="waterfall-datepicker-hidden" [matDatepicker]="daily2EndPicker"
+              [formControl]="daily2EndControl" (dateChange)="daily2EndChange($event)" readonly>
+            <input matInput [value]="daily2EndInput" disabled>
+            <mat-datepicker-toggle matSuffix [for]="daily2EndPicker" [disabled]="isLoadingResults"></mat-datepicker-toggle>
+            <mat-datepicker #daily2EndPicker></mat-datepicker>
+          </mat-form-field>
+        </div>
+      </div>
+    </div>
+
+    <button mat-button color="primary" (click)="addRow()" *ngIf="pePermissionService.passPermission('pe/waterfall/add')">
+      <mat-icon>add</mat-icon> Add Sumur
+    </button>
+    <button mat-button color="primary" (click)="openChart()" *ngIf="pePermissionService.passPermission('pe/waterfall/chart')">
+      <mat-icon>stacked_bar_chart</mat-icon> Waterfall Chart
+    </button>
+    <button mat-button color="warn" (click)="deleteSelected()" [disabled]="!selection.selected.length" *ngIf="pePermissionService.passPermission('pe/waterfall/delete')">
+      <mat-icon>delete</mat-icon> Delete Selected
+    </button>
   </div>
-
-  <button mat-button color="primary" (click)="addRow()" *ngIf="pePermissionService.passPermission('pe/waterfall/add')">
-    <mat-icon>add</mat-icon> Add Sumur
-  </button>
-  <button mat-button color="primary" (click)="openChart()" *ngIf="pePermissionService.passPermission('pe/waterfall/chart')">
-    <mat-icon>stacked_bar_chart</mat-icon> Waterfall Chart
-  </button>
-  <button mat-button color="warn" (click)="deleteSelected()" [disabled]="!selection.selected.length" *ngIf="pePermissionService.passPermission('pe/waterfall/delete')">
-    <mat-icon>delete</mat-icon> Delete Selected
-  </button>
-  <!-- <button mat-button color="secondary" (click)="exportExcel()" [disabled]="isLoadingResults">
-    <mat-icon>file_download</mat-icon> Export to Excel
-  </button> -->
-
 </div>
 
-<div class="container-content" [ngClass.gt-sm]="'top-flow'" [ngClass.lt-md]="'top-flow-xs'">
+<div class="container-content">
 
   <div class="loading-shade" *ngIf="isLoadingResults">
     <mat-spinner></mat-spinner>

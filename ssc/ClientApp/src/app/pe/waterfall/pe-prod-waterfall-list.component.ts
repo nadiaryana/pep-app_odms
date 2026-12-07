@@ -37,13 +37,16 @@ type PeProdWaterfallTableRow = PeProdWaterfallRow & {
 })
 export class PeProdWaterfallListComponent implements OnInit, OnDestroy {
 
+  activeTab: 'weekly' | 'daily' = 'weekly';
+  private activeTabChange = new Subject<string>();
+
   displayedColumns: string[] = ["select",  "well", "delta_prod", "remarks", "action"];
   headerColumns1: string[] = ["select", "well", "delta_prod", "remarks", "action"];
   /** Kolom baris header kategori: label (menggabungkan select+kategori+well) + total delta. */
   groupColumns: string[] = ["group_label", "group_delta", "group_remarks", "group_action"];
 
   data: PeProdWaterfallRow[] = [];
-  dataSource = new MatTableDataSource<PeProdWaterfallTableRow>([]);
+  dataSource = new MatTableDataSource<any>(this.data);
   selection = new SelectionModel<PeProdWaterfallRow>(true, []);
 
   /** Total delta per kategori dari API (seluruh hasil filter, bukan hanya halaman aktif). */
@@ -52,16 +55,6 @@ export class PeProdWaterfallListComponent implements OnInit, OnDestroy {
   kategoriList: PeProdWaterfallKategori[] = [];
   private kategoriLabel: Map<string, string> = new Map();
 
-  start_dateControl = new FormControl(null);
-  start_dateInput = "";
-
-  end_dateControl = new FormControl(null);
-  end_dateInput = "";
-
-  period2_start_dateControl = new FormControl(null);
-  period2_start_dateInput = "";
-  period2_end_dateControl = new FormControl(null);
-  period2_end_dateInput = "";
   resultsLength = 0;
   isLoadingResults = true;
   isRateLimitReached = false;
@@ -71,6 +64,37 @@ export class PeProdWaterfallListComponent implements OnInit, OnDestroy {
 
   @ViewChild(MatPaginator, { static: true }) paginator: MatPaginator;
   @ViewChild(MatSort, { static: true }) sort: MatSort;
+
+  // DATE PICKERS — Weekly
+  weekly_start_dateControl = new FormControl(new Date(new Date(new Date().setDate(new Date().getDate() - 14)).setHours(0, 0, 0, 0))); //14 hari lalu (awal Week 1)
+  weekly_start_dateInput = '';
+
+  weekly_end_dateControl = new FormControl(new Date(new Date(new Date().setDate(new Date().getDate() - 8)).setHours(0, 0, 0, 0))); //8 hari lalu (akhir Week 1)
+  weekly_end_dateInput = '';
+
+  start_dateControl = new FormControl(new Date(new Date(new Date().setDate(new Date().getDate() - 7)).setHours(0, 0, 0, 0))); //7 hari lalu (awal Week 2)
+  start_dateInput = '';
+
+  end_dateControl = new FormControl(new Date(new Date(new Date().setDate(new Date().getDate() - 1)).setHours(0, 0, 0, 0))); //1 hari lalu / h-1 (akhir Week 2)
+  end_dateInput = '';
+
+  // DATE PICKERS — Daily
+  daily1StartControl = new FormControl(
+    new Date(new Date(new Date().setDate(new Date().getDate() - 2)).setHours(0, 0, 0, 0)));
+  daily1StartInput: string = '';
+
+  daily1EndControl = new FormControl(
+    new Date(new Date(new Date().setDate(new Date().getDate() - 2)).setHours(0, 0, 0, 0)));
+  daily1EndInput: string = '';
+
+  daily2StartControl = new FormControl(
+    new Date(new Date(new Date().setDate(new Date().getDate() - 1)).setHours(0, 0, 0, 0)));
+  daily2StartInput: string = '';
+
+  daily2EndControl = new FormControl(
+    new Date(new Date(new Date().setDate(new Date().getDate() - 1)).setHours(0, 0, 0, 0)));
+  daily2EndInput: string = '';
+
   filterControl = new FormControl('');
 
   kategoriFilter = new FormControl('');
@@ -129,6 +153,19 @@ export class PeProdWaterfallListComponent implements OnInit, OnDestroy {
       this.sort.sortChange,
       this.paginator.page,
       this.filterControl.valueChanges.pipe(debounceTime(300)),
+      this.activeTabChange,
+      // Weekly
+      this.start_dateControl.valueChanges.pipe(debounceTime(300)),
+      this.end_dateControl.valueChanges.pipe(debounceTime(300)),
+      this.weekly_start_dateControl.valueChanges.pipe(debounceTime(300)),
+      this.weekly_end_dateControl.valueChanges.pipe(debounceTime(300)),
+
+      // Daily
+      this.daily1StartControl.valueChanges.pipe(debounceTime(300)),
+      this.daily1EndControl.valueChanges.pipe(debounceTime(300)),
+      this.daily2StartControl.valueChanges.pipe(debounceTime(300)),
+      this.daily2EndControl.valueChanges.pipe(debounceTime(300)),
+
       this.kategoriFilter.valueChanges.pipe(debounceTime(300)),
       this.wellFilter.valueChanges.pipe(debounceTime(300)),
       this.delta_prodFilter.valueChanges.pipe(debounceTime(300)),
@@ -140,6 +177,7 @@ export class PeProdWaterfallListComponent implements OnInit, OnDestroy {
       switchMap(() => {
         this.isLoadingResults = true;
         var columnfilter = this.getColumnFilter();
+        const dates = this.getPeriodDates();
         return this.service.getRepoIssues(
           this.sort.active,
           this.sort.direction,
@@ -148,10 +186,10 @@ export class PeProdWaterfallListComponent implements OnInit, OnDestroy {
           this.filterControl.value,
           columnfilter,
           "",
-          this.start_dateControl.value,
-          this.end_dateControl.value,
-          this.period2_start_dateControl.value,
-          this.period2_end_dateControl.value,
+          dates.period1Start,
+          dates.period1End,
+          dates.period2Start,
+          dates.period2End,
         );
       }),
       map(data => {
@@ -191,28 +229,64 @@ export class PeProdWaterfallListComponent implements OnInit, OnDestroy {
   }
 
   private initDate() {
-    var ranges = getWaterfallPeriodRanges('weekly', this.startOfToday());
+    this.activeTab = this.route.snapshot.queryParamMap.get('period_mode') === 'daily' ? 'daily' : 'weekly';
 
-    this.start_dateControl = new FormControl(ranges.period1Start);
-    this.end_dateControl = new FormControl(ranges.period1End);
-    this.period2_start_dateControl = new FormControl(ranges.period2Start);
-    this.period2_end_dateControl = new FormControl(ranges.period2End);
+    const weeklyRanges = getWaterfallPeriodRanges('weekly', this.startOfToday());
+    this.weekly_start_dateControl.setValue(weeklyRanges.period1Start, { emitEvent: false });
+    this.weekly_end_dateControl.setValue(weeklyRanges.period1End, { emitEvent: false });
+    this.start_dateControl.setValue(weeklyRanges.period2Start, { emitEvent: false });
+    this.end_dateControl.setValue(weeklyRanges.period2End, { emitEvent: false });
 
-    var p_start = this.route.snapshot.queryParamMap.get('start_date');
-    var p_end = this.route.snapshot.queryParamMap.get('end_date');
-    var p2_start = this.route.snapshot.queryParamMap.get('period2_start_date');
-    var p2_end = this.route.snapshot.queryParamMap.get('period2_end_date');
-    if (p_start && !isNaN(Date.parse(p_start))) this.start_dateControl.setValue(new Date(p_start));
-    if (p_end && !isNaN(Date.parse(p_end))) this.end_dateControl.setValue(new Date(p_end));
-    if (p2_start && !isNaN(Date.parse(p2_start))) this.period2_start_dateControl.setValue(new Date(p2_start));
-    if (p2_end && !isNaN(Date.parse(p2_end))) this.period2_end_dateControl.setValue(new Date(p2_end));
-    
+    const dailyRanges = getWaterfallPeriodRanges('daily', this.startOfToday());
+    this.daily1StartControl.setValue(dailyRanges.period1Start, { emitEvent: false });
+    this.daily1EndControl.setValue(dailyRanges.period1End, { emitEvent: false });
+    this.daily2StartControl.setValue(dailyRanges.period2Start, { emitEvent: false });
+    this.daily2EndControl.setValue(dailyRanges.period2End, { emitEvent: false });
 
-    const fmt = (d: Date) => d ? formatDate(d, 'd MMM y', 'en-US') : "";
+    const controls = this.getActiveDateControls();
+    const queryDates = [
+      this.route.snapshot.queryParamMap.get('start_date'),
+      this.route.snapshot.queryParamMap.get('end_date'),
+      this.route.snapshot.queryParamMap.get('period2_start_date'),
+      this.route.snapshot.queryParamMap.get('period2_end_date')
+    ];
+    queryDates.forEach((value, index) => {
+      if (value && !isNaN(Date.parse(value))) {
+        const date = new Date(value);
+        date.setHours(0, 0, 0, 0);
+        controls[index].setValue(date, { emitEvent: false });
+      }
+    });
+
+    this.updateDateInputs();
+  }
+
+  private getActiveDateControls(): FormControl[] {
+    return this.activeTab === 'weekly'
+      ? [this.weekly_start_dateControl, this.weekly_end_dateControl, this.start_dateControl, this.end_dateControl]
+      : [this.daily1StartControl, this.daily1EndControl, this.daily2StartControl, this.daily2EndControl];
+  }
+
+  private getPeriodDates(): { period1Start: Date, period1End: Date, period2Start: Date, period2End: Date } {
+    const controls = this.getActiveDateControls();
+    return {
+      period1Start: controls[0].value,
+      period1End: controls[1].value,
+      period2Start: controls[2].value,
+      period2End: controls[3].value
+    };
+  }
+
+  private updateDateInputs() {
+    const fmt = (date: Date) => date ? formatDate(date, 'd MMM y', 'en-US') : '';
+    this.weekly_start_dateInput = fmt(this.weekly_start_dateControl.value);
+    this.weekly_end_dateInput = fmt(this.weekly_end_dateControl.value);
     this.start_dateInput = fmt(this.start_dateControl.value);
     this.end_dateInput = fmt(this.end_dateControl.value);
-    this.period2_start_dateInput = fmt(this.period2_start_dateControl.value);
-    this.period2_end_dateInput = fmt(this.period2_end_dateControl.value);
+    this.daily1StartInput = fmt(this.daily1StartControl.value);
+    this.daily1EndInput = fmt(this.daily1EndControl.value);
+    this.daily2StartInput = fmt(this.daily2StartControl.value);
+    this.daily2EndInput = fmt(this.daily2EndControl.value);
   }
 
   private pick(control: FormControl, evt: any): string {
@@ -220,39 +294,57 @@ export class PeProdWaterfallListComponent implements OnInit, OnDestroy {
     const d = new Date(evt.value);
     d.setHours(0, 0, 0, 0);
     control.setValue(d);
+    this.paginator.pageIndex = 0;
     return formatDate(d, 'd MMM y', 'en-US');
+  }
+
+  setActiveTab(tab: 'weekly' | 'daily') {
+    if (this.activeTab === tab) return;
+    this.activeTab = tab;
+    this.paginator.pageIndex = 0;
+    this.selection.clear();
+    this.activeTabChange.next(tab);
+  }
+
+  weekly_start_dateChange(evt) {
+    this.weekly_start_dateInput = this.pick(this.weekly_start_dateControl, evt);
+  }
+
+  weekly_end_dateChange(evt) {
+    this.weekly_end_dateInput = this.pick(this.weekly_end_dateControl, evt);
   }
 
   start_dateChange(evt) {
     this.start_dateInput = this.pick(this.start_dateControl, evt);
-    this.paginator.pageIndex = 0;
-    this.refresh.next();
   }
 
   end_dateChange(evt) {
     this.end_dateInput = this.pick(this.end_dateControl, evt);
-    this.paginator.pageIndex = 0;
-    this.refresh.next();
   }
 
-  period2_start_dateChange(evt) {
-    this.period2_start_dateInput = this.pick(this.period2_start_dateControl, evt);
-    this.paginator.pageIndex = 0;
-    this.refresh.next();
+  daily1StartChange(evt) {
+    this.daily1StartInput = this.pick(this.daily1StartControl, evt);
   }
 
-  period2_end_dateChange(evt) {
-    this.period2_end_dateInput = this.pick(this.period2_end_dateControl, evt);
-    this.paginator.pageIndex = 0;
-    this.refresh.next();
+  daily1EndChange(evt) {
+    this.daily1EndInput = this.pick(this.daily1EndControl, evt);
+  }
+
+  daily2StartChange(evt) {
+    this.daily2StartInput = this.pick(this.daily2StartControl, evt);
+  }
+
+  daily2EndChange(evt) {
+    this.daily2EndInput = this.pick(this.daily2EndControl, evt);
   }
 
   get periodModeLabel(): string {
+    const dates = this.getPeriodDates();
     return getWaterfallPeriodLabel(
-      this.start_dateControl.value,
-      this.end_dateControl.value,
-      this.period2_start_dateControl.value,
-      this.period2_end_dateControl.value
+      dates.period1Start,
+      dates.period1End,
+      dates.period2Start,
+      dates.period2End
     );
   }
 
@@ -350,31 +442,27 @@ export class PeProdWaterfallListComponent implements OnInit, OnDestroy {
   }
 
   addRow() {
+    const dates = this.getPeriodDates();
     this.router.navigate(['pe', 'waterfall', 'add'], {
       queryParams: {
-        start_date: this.start_dateControl.value.toISOString(),
-        end_date: this.end_dateControl.value.toISOString(),
-        period2_start_date: this.period2_start_dateControl.value
-          ? this.period2_start_dateControl.value.toISOString()
-          : null,
-        period2_end_date: this.period2_end_dateControl.value
-          ? this.period2_end_dateControl.value.toISOString()
-          : null
+        period_mode: this.activeTab,
+        start_date: dates.period1Start.toISOString(),
+        end_date: dates.period1End.toISOString(),
+        period2_start_date: dates.period2Start.toISOString(),
+        period2_end_date: dates.period2End.toISOString()
       }
     });
   }
 
   openChart() {
+    const dates = this.getPeriodDates();
     this.router.navigate(['pe', 'waterfall', 'chart'], {
       queryParams: {
-        start_date: this.start_dateControl.value.toISOString(),
-        end_date: this.end_dateControl.value.toISOString(),
-        period2_start_date: this.period2_start_dateControl.value
-          ? this.period2_start_dateControl.value.toISOString()
-          : null,
-        period2_end_date: this.period2_end_dateControl.value
-          ? this.period2_end_dateControl.value.toISOString()
-          : null
+        period_mode: this.activeTab,
+        start_date: dates.period1Start.toISOString(),
+        end_date: dates.period1End.toISOString(),
+        period2_start_date: dates.period2Start.toISOString(),
+        period2_end_date: dates.period2End.toISOString()
       }
     });
   }
@@ -471,6 +559,7 @@ export class PeProdWaterfallListComponent implements OnInit, OnDestroy {
     };
     this.isLoadingResults = true;
     var columnfilter = this.getColumnFilter();
+    const dates = this.getPeriodDates();
 
     this.service.getRepoIssues(
       this.sort.active,
@@ -480,10 +569,10 @@ export class PeProdWaterfallListComponent implements OnInit, OnDestroy {
       this.filterControl.value,
       columnfilter,
       "excel",
-      this.start_dateControl.value,
-      this.end_dateControl.value,
-      this.period2_start_dateControl.value,
-      this.period2_end_dateControl.value,
+      dates.period1Start,
+      dates.period1End,
+      dates.period2Start,
+      dates.period2End,
       httpOption
     ).pipe(map((res) => {
       this.isLoadingResults = false;
@@ -527,6 +616,7 @@ export class PeProdWaterfallListComponent implements OnInit, OnDestroy {
     if (selected && selected.length > 0) columnfilter[column] = selected.map(s => "^" + s + "$");
     if (clear) delete columnfilter[column];
 
+    const dates = this.getPeriodDates();
     return this.service.getRepoIssues(
       this.sort.active,
       this.sort.direction,
@@ -535,10 +625,10 @@ export class PeProdWaterfallListComponent implements OnInit, OnDestroy {
       this.filterControl.value,
       columnfilter,
       column,
-      this.start_dateControl.value,
-      this.end_dateControl.value,
-      this.period2_start_dateControl.value,
-      this.period2_end_dateControl.value,
+      dates.period1Start,
+      dates.period1End,
+      dates.period2Start,
+      dates.period2End,
     ).pipe(map((res) => {
       return res;
     })).subscribe(res => {
