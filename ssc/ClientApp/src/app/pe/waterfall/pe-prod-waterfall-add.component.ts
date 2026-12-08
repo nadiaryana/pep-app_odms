@@ -187,26 +187,38 @@ export class PeProdWaterfallAddComponent implements OnInit {
     return start2.getTime() <= end2.getTime();
   }
 
+  private updateDateControl(control: FormControl, evt: any): string {
+    if (!evt.value) {
+      control.setValue(null);
+      return "";
+    }
+
+    const date = new Date(evt.value);
+    date.setHours(0, 0, 0, 0);
+    control.setValue(date);
+    return formatDate(date, 'd MMM y', 'en-US');
+  }
+
   start_dateChange(evt) {
-    this.start_dateInput = evt.value ? formatDate(evt.value, 'd MMM y', 'en-US') : "";
+    this.start_dateInput = this.updateDateControl(this.start_dateControl, evt);
     this.resetRows();
     this.loadWells();
   }
 
   end_dateChange(evt) {
-    this.end_dateInput = evt.value ? formatDate(evt.value, 'd MMM y', 'en-US') : "";
+    this.end_dateInput = this.updateDateControl(this.end_dateControl, evt);
     this.resetRows();
     this.loadWells();
   }
 
   period2_start_dateChange(evt) {
-    this.period2_start_dateInput = evt.value ? formatDate(evt.value, 'd MMM y', 'en-US') : "";
+    this.period2_start_dateInput = this.updateDateControl(this.period2_start_dateControl, evt);
     this.resetRows();
     this.loadWells();
   }
 
   period2_end_dateChange(evt) {
-    this.period2_end_dateInput = evt.value ? formatDate(evt.value, 'd MMM y', 'en-US') : "";
+    this.period2_end_dateInput = this.updateDateControl(this.period2_end_dateControl, evt);
     this.resetRows();
     this.loadWells();
   }

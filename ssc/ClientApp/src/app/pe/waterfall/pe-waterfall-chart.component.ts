@@ -10,7 +10,7 @@ more(Highcharts);
 
 import { PeProdWaterfallChart } from './pe-prod-waterfall';
 import { PeProdWaterfallService } from './pe-prod-waterfall.service';
-import { getWaterfallPeriodLabel, getWaterfallPeriodRanges, PeWaterfallPeriodMode } from './pe-waterfall-period';
+import { getWaterfallPeriodKind, getWaterfallPeriodLabel, getWaterfallPeriodRanges, PeWaterfallPeriodMode } from './pe-waterfall-period';
 import { SnackbarService, SnackbarApi } from '../../snackbar.service';
 import { TitleService } from '../../navigation/title/title.service';
 
@@ -145,6 +145,28 @@ export class PeWaterfallChartComponent implements OnInit {
     return value ? formatDate(value, 'd MMM y', 'en-US') : "";
   }
 
+  private getTotalPointLabel(period: 1 | 2): string {
+    if (!this.hasPeriod2) {
+      return this.formatDate(period === 1
+        ? this.start_dateControl.value
+        : this.end_dateControl.value);
+    }
+
+    const kind = getWaterfallPeriodKind(
+      this.start_dateControl.value,
+      this.end_dateControl.value,
+      this.period2_start_dateControl.value,
+      this.period2_end_dateControl.value
+    );
+    const periodName = kind === 'weekly'
+      ? 'Week'
+      : kind === 'daily'
+        ? 'Day'
+        : 'Period';
+
+    return 'Average Operation ' + periodName + ' ' + period;
+  }
+
   get periodsComplete(): boolean {
     var p2Partial = !!this.period2_start_dateControl.value !== !!this.period2_end_dateControl.value;
     return !!this.start_dateControl.value && !!this.end_dateControl.value && !p2Partial;
@@ -242,8 +264,8 @@ export class PeWaterfallChartComponent implements OnInit {
     var y_min = total_start;
     var y_max = total_start;
 
-    var label_start = this.start_dateInput;
-    var label_end = this.end_dateInput;
+    var label_start = this.getTotalPointLabel(1);
+    var label_end = this.getTotalPointLabel(2);
 
     points.push({
       name: label_start,
