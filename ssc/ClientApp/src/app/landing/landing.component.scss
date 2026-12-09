@@ -1,16 +1,21 @@
 :host {
+  position: fixed;
+  top: 65px;
+  right: 0;
+  bottom: 0;
+  left: 0;
   display: block;
-  width: 100%;
+  overflow-y: auto;
+  background: #fff;
 }
 
 .landing-page {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-  min-height: calc(100vh - 100px);
+  min-height: 100%;
+  box-sizing: border-box;
   overflow: hidden;
   background: #fff;
-  border-radius: 12px;
-  box-shadow: 0 12px 40px rgba(17, 24, 39, 0.1);
 }
 
 .login-side {
@@ -144,7 +149,7 @@
 @media (max-width: 640px) {
   .landing-page {
     grid-template-columns: minmax(0, 1fr);
-    min-height: 0;
+    min-height: 100%;
     overflow: visible;
   }
 
