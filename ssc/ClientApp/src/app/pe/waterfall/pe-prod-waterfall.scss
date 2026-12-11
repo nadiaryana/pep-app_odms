@@ -5,7 +5,7 @@
   align-items: flex-start !important;
 }
 
-.container-top-bar > button.mat-button {
+.container-top-bar>button.mat-button {
   height: 36px;
   line-height: 36px;
   padding: 0 16px;
@@ -42,7 +42,7 @@
   background-color: #3218d9;
   color: #ebedfa;
   font-weight: 500;
-  
+
 }
 
 .waterfall-tabs button.tab-daily.active {
@@ -60,14 +60,14 @@
   row-gap: 4px;
 }
 
-.waterfall-list-toolbar > button.mat-button {
+.waterfall-list-toolbar>button.mat-button {
   align-self: flex-end;
   margin: 0 0 8px 0;
   white-space: nowrap;
   flex-shrink: 0;
 }
 
-mat-card { 
+mat-card {
   display: flex;
   justify-content: flex-start;
   align-items: flex-start;
@@ -79,7 +79,7 @@ mat-progress-bar {
 }
 
 mat-form-field {
-   width: 250px;
+  width: 250px;
 }
 
 ::ng-deep .mat-card-header-text {
@@ -87,9 +87,7 @@ mat-form-field {
   margin-right: 0 !important;
 }
 
-mat-card-content {
-  
-}
+mat-card-content {}
 
 mat-card-actions {
   margin-left: 0;
@@ -156,7 +154,7 @@ ng::host .mat-horizontal-stepper-content {
   gap: 8px;
 }
 
-.waterfall-period > label {
+.waterfall-period>label {
   color: #555;
   font-size: 13px;
   white-space: nowrap;
@@ -232,7 +230,7 @@ ng::host .mat-horizontal-stepper-content {
   align-items: flex-start;
 }
 
-.period-dates .filter + .filter {
+.period-dates .filter+.filter {
   margin-left: 10px;
 }
 
@@ -282,7 +280,7 @@ ng::host .mat-horizontal-stepper-content {
   padding: 8px 4px;
 }
 
-.well-summary > * {
+.well-summary>* {
   margin-right: 18px;
   margin-bottom: 4px;
 }
@@ -352,6 +350,7 @@ ng::host .mat-horizontal-stepper-content {
 }
 
 @media (max-width: 900px) {
+
   .aggregate-net-periods,
   .aggregate-net-rankings {
     grid-template-columns: 1fr;
@@ -432,7 +431,7 @@ tr.category-group-row .group-delta {
   color: #ffffff;
 }
 
-.waterfall-summary > span {
+.waterfall-summary>span {
   margin-right: 18px;
 }
 
@@ -454,7 +453,7 @@ tr.category-group-row .group-delta {
   padding: 8px 4px 0 4px;
 }
 
-.waterfall-cards > div {
+.waterfall-cards>div {
   margin-right: 28px;
   margin-bottom: 6px;
 }
