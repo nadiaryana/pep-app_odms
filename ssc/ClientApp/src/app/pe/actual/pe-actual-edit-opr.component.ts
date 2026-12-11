@@ -135,7 +135,7 @@ export class PeActualEditOprComponent implements OnInit {
     });
   }
 
-  @HostListener('window:beforeunload', ['$event'])
+  @HostListener('window:beforeunload')
   unloadNotification(): boolean {
     return this.opsogForm.pristine;
   }
