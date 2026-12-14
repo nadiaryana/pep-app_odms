@@ -214,10 +214,19 @@ export class xFilterDialogComponent {
 		this.itemFilter.setValue("", {emitEvent: false});
 		this.data["selected"] = [];
 		this.xfilterService.updateFilter({column: this.data["column"], clear: true});
+		// Terapkan langsung agar tabel kembali tampil tanpa filter kolom ini.
+		this.xfilterService.updateSelected({ column: this.data["column"], selected: [] });
 	}
 
 	onOk() {
 		var res = this.list.selectedOptions.selected.map(o => o.value);
+		var hasSearch = !!this.itemFilter.value && this.itemFilter.value.trim() !== "";
+		// Memilih semua nilai sama artinya dengan tanpa filter. Jangan kirim seluruh
+		// nilai lewat query string karena bisa melebihi batas IIS
+		// (HTTP 404.15 - query string is too long) dan tabel jadi kosong.
+		if (!hasSearch && this.list_items.length > 0 && res.length === this.list_items.length) {
+			res = [];
+		}
 		this.dialogRef.close(res);
 	}
 

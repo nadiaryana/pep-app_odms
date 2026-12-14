@@ -14,6 +14,7 @@ using System.Globalization;
 using OfficeOpenXml;
 using OfficeOpenXml.Style;
 using System.IO;
+using System.Text.RegularExpressions;
 
 namespace ssc.Areas.PE.Controllers
 {
@@ -89,24 +90,24 @@ namespace ssc.Areas.PE.Controllers
             {
                 xcolfilter = Builders<LaporanLab>.Filter.Ne("a", "b");
                 LaporanLabList colfilter = JsonConvert.DeserializeObject<LaporanLabList>(columnfilter);
-                if (colfilter.nomor?.ToList().Count(c => !(c is JObject)) > 0) xcolfilter = xcolfilter & Builders<LaporanLab>.Filter.Or(colfilter.nomor.ToList().Where(c => !(c is JObject)).Select(c => Builders<LaporanLab>.Filter.Eq(t => t.nomor, Convert.ToDecimal(c))));
+                ApplyDecimalFilter(ref xcolfilter, colfilter.nomor, "nomor", t => t.nomor);
                 if (colfilter.date?.ToList().Count(c => !(c is JObject)) > 0) { var tzOffset = TimeZoneInfo.Local.BaseUtcOffset.ToString(@"hh\:mm"); xcolfilter = xcolfilter & Builders<LaporanLab>.Filter.Or(colfilter.date.ToList().Select(c => (c is DateTime) ? Builders<LaporanLab>.Filter.Eq(t => t.date, new BsonDateTime(((DateTime)c).ToUniversalTime())) : "{$expr:{$regexMatch:{input:{$dateToString:{format:\"%d %m %Y\",date:\"$date\",timezone:\"+0" + tzOffset + "\"}},regex:/" + ReplaceMonth((string)c) + "/i}}}")); }
 
                 // if (colfilter.date?.ToList().Count(c => !(c is JObject)) > 0) xcolfilter = xcolfilter & Builders<LaporanLab>.Filter.Or(colfilter.date.ToList().Select(c => (c is DateTime) ? Builders<LaporanLab>.Filter.Eq(t => t.date, new BsonDateTime((DateTime)c)) : "{$expr:{$regexMatch:{input:{$dateToString:{format:\"%d %m %Y\",date:\"$date\",timezone:\"" + TimeZoneInfo.Local.DisplayName.Substring(4, 6) + "\"}},regex:/" + ReplaceMonth((string)c) + "/i}}}"));
                 if (colfilter.well?.ToList().Count(c => !(c is JObject)) > 0) xcolfilter = xcolfilter & Builders<LaporanLab>.Filter.Or(colfilter.well.ToList().Where(c => !(c is JObject)).Select(c => Builders<LaporanLab>.Filter.Regex(t => t.well, new BsonRegularExpression((string)c, "i"))));
-                if (colfilter.sed?.ToList().Count(c => !(c is JObject)) > 0) xcolfilter = xcolfilter & Builders<LaporanLab>.Filter.Or(colfilter.sed.ToList().Where(c => !(c is JObject)).Select(c => Builders<LaporanLab>.Filter.Eq(t => t.sed, Convert.ToDecimal(c))));
-                if (colfilter.water?.ToList().Count(c => !(c is JObject)) > 0) xcolfilter = xcolfilter & Builders<LaporanLab>.Filter.Or(colfilter.water.ToList().Where(c => !(c is JObject)).Select(c => Builders<LaporanLab>.Filter.Eq(t => t.water, Convert.ToDecimal(c))));
-                if (colfilter.sludge?.ToList().Count(c => !(c is JObject)) > 0) xcolfilter = xcolfilter & Builders<LaporanLab>.Filter.Or(colfilter.sludge.ToList().Where(c => !(c is JObject)).Select(c => Builders<LaporanLab>.Filter.Eq(t => t.sludge, Convert.ToDecimal(c))));
-                if (colfilter.total?.ToList().Count(c => !(c is JObject)) > 0) xcolfilter = xcolfilter & Builders<LaporanLab>.Filter.Or(colfilter.total.ToList().Where(c => !(c is JObject)).Select(c => Builders<LaporanLab>.Filter.Eq(t => t.total, Convert.ToDecimal(c))));
+                ApplyDecimalFilter(ref xcolfilter, colfilter.sed, "sed", t => t.sed);
+                ApplyDecimalFilter(ref xcolfilter, colfilter.water, "water", t => t.water);
+                ApplyDecimalFilter(ref xcolfilter, colfilter.sludge, "sludge", t => t.sludge);
+                ApplyDecimalFilter(ref xcolfilter, colfilter.total, "total", t => t.total);
                 if (colfilter.api?.ToList().Count(c => !(c is JObject)) > 0) xcolfilter = xcolfilter & Builders<LaporanLab>.Filter.Or(colfilter.api.ToList().Where(c => !(c is JObject)).Select(c => Builders<LaporanLab>.Filter.Regex(t => t.api, new BsonRegularExpression((string)c, "i"))));
-                if (colfilter.sg?.ToList().Count(c => !(c is JObject)) > 0) xcolfilter = xcolfilter & Builders<LaporanLab>.Filter.Or(colfilter.sg.ToList().Where(c => !(c is JObject)).Select(c => Builders<LaporanLab>.Filter.Eq(t => t.sg, Convert.ToDecimal(c))));
-                if (colfilter.density_obs?.ToList().Count(c => !(c is JObject)) > 0) xcolfilter = xcolfilter & Builders<LaporanLab>.Filter.Or(colfilter.density_obs.ToList().Where(c => !(c is JObject)).Select(c => Builders<LaporanLab>.Filter.Eq(t => t.density_obs, Convert.ToDecimal(c))));
+                ApplyDecimalFilter(ref xcolfilter, colfilter.sg, "sg", t => t.sg);
+                ApplyDecimalFilter(ref xcolfilter, colfilter.density_obs, "density_obs", t => t.density_obs);
                 // if (colfilter.density_dua?.ToList().Count(c => !(c is JObject)) > 0) xcolfilter = xcolfilter & Builders<LaporanLab>.Filter.Or(colfilter.density_dua.ToList().Where(c => !(c is JObject)).Select(c => Builders<LaporanLab>.Filter.Eq(t => t.density_dua, Convert.ToDecimal(c))));
                 if (colfilter.density_dua?.ToList().Count(c => !(c is JObject)) > 0) xcolfilter = xcolfilter & Builders<LaporanLab>.Filter.Or(colfilter.density_dua.ToList().Where(c => !(c is JObject)).Select(c => Builders<LaporanLab>.Filter.Regex(t => t.density_dua, new BsonRegularExpression((string)c, "i"))));
                 if (colfilter.pp?.ToList().Count(c => !(c is JObject)) > 0) xcolfilter = xcolfilter & Builders<LaporanLab>.Filter.Or(colfilter.pp.ToList().Where(c => !(c is JObject)).Select(c => Builders<LaporanLab>.Filter.Regex(t => t.pp, new BsonRegularExpression((string)c, "i"))));
                 if (colfilter.temperature?.ToList().Count(c => !(c is JObject)) > 0) xcolfilter = xcolfilter & Builders<LaporanLab>.Filter.Or(colfilter.temperature.ToList().Where(c => !(c is JObject)).Select(c => Builders<LaporanLab>.Filter.Regex(t => t.temperature, new BsonRegularExpression((string)c, "i"))));
                 // if (colfilter.temperature?.ToList().Count(c => !(c is JObject)) > 0) xcolfilter = xcolfilter & Builders<LaporanLab>.Filter.Or(colfilter.temperature.ToList().Where(c => !(c is JObject)).Select(c => Builders<LaporanLab>.Filter.Eq(t => t.temperature, Convert.ToDecimal(c))));
-                if (colfilter.visc?.ToList().Count(c => !(c is JObject)) > 0) xcolfilter = xcolfilter & Builders<LaporanLab>.Filter.Or(colfilter.visc.ToList().Where(c => !(c is JObject)).Select(c => Builders<LaporanLab>.Filter.Eq(t => t.visc, Convert.ToDecimal(c))));
+                ApplyDecimalFilter(ref xcolfilter, colfilter.visc, "visc", t => t.visc);
                 if (colfilter.cl?.ToList().Count(c => !(c is JObject)) > 0) xcolfilter = xcolfilter & Builders<LaporanLab>.Filter.Or(colfilter.cl.ToList().Where(c => !(c is JObject)).Select(c => Builders<LaporanLab>.Filter.Regex(t => t.cl, new BsonRegularExpression((string)c, "i"))));
                 // if (colfilter.rw?.ToList().Count(c => !(c is JObject)) > 0) xcolfilter = xcolfilter & Builders<LaporanLab>.Filter.Or(colfilter.rw.ToList().Where(c => !(c is JObject)).Select(c => Builders<LaporanLab>.Filter.Eq(t => t.rw, Convert.ToDecimal(c))));
                 if (colfilter.rw?.ToList().Count(c => !(c is JObject)) > 0) xcolfilter = xcolfilter & Builders<LaporanLab>.Filter.Or(colfilter.rw.ToList().Where(c => !(c is JObject)).Select(c => Builders<LaporanLab>.Filter.Regex(t => t.rw, new BsonRegularExpression((string)c, "i"))));
@@ -191,14 +192,39 @@ namespace ssc.Areas.PE.Controllers
                     dynamic res;
                     switch (mode)
                     {
+                        // Kolom teks: jangan di-deserialize sebagai decimal
+                        // (nilainya bisa berisi "K.A : 65%", dsb.).
                         case "well":
-                            res = _laporan.Distinct<string>(mode, xfilter).ToEnumerable().OrderBy(t => t).ToList();
+                        case "api":
+                        case "density_dua":
+                        case "pp":
+                        case "temperature":
+                        case "cl":
+                        case "rw":
+                        case "keterangan":
+                            res = _laporan.Distinct<string>(mode, xfilter)
+                                .ToEnumerable()
+                                .Where(t => t != null)
+                                .OrderBy(t => t)
+                                .ToList();
                             break;
                         case "date":
                             res = _laporan.Distinct<DateTime?>(mode, xfilter).ToEnumerable().OrderByDescending(t => t).ToList();
                             break;
                         default:
-                            res = _laporan.Distinct<decimal?>(mode, xfilter).ToEnumerable().OrderBy(t => t).ToList();
+                            try
+                            {
+                                res = _laporan.Distinct<decimal?>(mode, xfilter).ToEnumerable().OrderBy(t => t).ToList();
+                            }
+                            catch (FormatException)
+                            {
+                                // Sebagian data lama bisa berisi teks; fallback ke string.
+                                res = _laporan.Distinct<string>(mode, xfilter)
+                                    .ToEnumerable()
+                                    .Where(t => t != null)
+                                    .OrderBy(t => t)
+                                    .ToList();
+                            }
                             break;
                     }
 
@@ -690,6 +716,63 @@ namespace ssc.Areas.PE.Controllers
             {
                 return BadRequest();
             }
+        }
+
+        /// <summary>
+        /// Filter kolom numerik yang aman: nilai yang tidak bisa di-parse sebagai angka
+        /// tidak lagi melempar FormatException, melainkan diperlakukan sebagai
+        /// pencarian teks (contains) pada kolom tersebut.
+        /// </summary>
+        private static void ApplyDecimalFilter(
+            ref FilterDefinition<LaporanLab> filter,
+            Object[] values,
+            string fieldName,
+            System.Linq.Expressions.Expression<Func<LaporanLab, decimal?>> field)
+        {
+            if (values == null)
+                return;
+
+            var numbers = new List<decimal>();
+            var patterns = new List<string>();
+
+            foreach (var value in values)
+            {
+                if (value is JObject)
+                    continue;
+
+                var text = ToFilterText(value);
+                if (String.IsNullOrEmpty(text))
+                    continue;
+
+                decimal number;
+                if (decimal.TryParse(text, NumberStyles.Float | NumberStyles.AllowThousands, CultureInfo.InvariantCulture, out number))
+                    numbers.Add(number);
+                else
+                    patterns.Add(text);
+            }
+
+            if (numbers.Count > 0)
+            {
+                filter = filter & Builders<LaporanLab>.Filter.Or(
+                    numbers.Select(v => Builders<LaporanLab>.Filter.Eq(field, v)));
+            }
+
+            if (patterns.Count > 0)
+            {
+                filter = filter & Builders<LaporanLab>.Filter.Or(
+                    patterns.Select(p => (FilterDefinition<LaporanLab>)(
+                        "{$expr:{$regexMatch:{input:{$toString:\"$" + fieldName + "\"},regex:\"" + Regex.Escape(p) + "\",options:\"i\"}}}")));
+            }
+        }
+
+        private static string ToFilterText(object value)
+        {
+            var text = value == null ? null : value.ToString().Trim();
+
+            if (!String.IsNullOrEmpty(text) && text.Length > 1 && text.StartsWith("^") && text.EndsWith("$"))
+                text = text.Substring(1, text.Length - 2);
+
+            return text;
         }
     }
 }
