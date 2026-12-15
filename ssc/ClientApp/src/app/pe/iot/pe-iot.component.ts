@@ -10,6 +10,8 @@ import { poll } from "src/app/polling";
 
 const STATUS_POLL_MS = 15000;
 const CHART_POLL_MS = 15000;
+// Sama dengan batas offline di WatchdogService: tidak ada data > 2 menit = OFFLINE
+const OFFLINE_THRESHOLD_MS = 2 * 60 * 1000;
 
 
 interface ArusReading {
@@ -23,7 +25,7 @@ interface ArusReading {
 
 interface IotWell {
   name: string;          // = well_id
-  status: "ON" | "OFF" | "UNKNOWN";
+  status: "ON" | "OFF" | "OFFLINE" | "UNKNOWN";
   current: number;
   lastUpdate: string;
 }
@@ -63,8 +65,10 @@ export class PeIotComponent implements OnInit, OnDestroy {
 
   todayDate: string = new Date().toLocaleDateString("id-ID");
 
-  // Jumlah data terakhir untuk chart live; tabel history selalu mengambil semua data
+  // Jumlah data terakhir untuk chart live
   chartLimit: number = 200;
+  // Jumlah data terakhir untuk tabel history; data lebih lama lewat filter tanggal
+  tableLimit: number = 1000;
 
   wells: IotWell[] = [];
   selectedWell: IotWell | null = null;
@@ -139,7 +143,10 @@ export class PeIotComponent implements OnInit, OnDestroy {
           well = { name: res.well_id, status: "UNKNOWN", current: 0, lastUpdate: "" };
           this.wells.push(well);
         }
-        well.status = res.last_status === 1 ? "ON" : "OFF";
+        // Data terakhir sudah lama = alat tidak kirim data, status arus terakhir tidak berlaku lagi
+        const lastSeen = res.created_at ? Date.parse(res.created_at) : NaN;
+        const isOffline = isNaN(lastSeen) || Date.now() - lastSeen > OFFLINE_THRESHOLD_MS;
+        well.status = isOffline ? "OFFLINE" : res.last_status === 1 ? "ON" : "OFF";
         well.current = res.current || 0;
         well.lastUpdate = res.recorded_at || "";
       }))
@@ -162,7 +169,7 @@ export class PeIotComponent implements OnInit, OnDestroy {
       this.chartRef = null;
     }
 
-    // Batalkan request tabel yang masih berjalan, lalu muat semua history + mulai polling live
+    // Batalkan request tabel yang masih berjalan, lalu muat history terakhir + mulai polling live
     if (this.tableSub) this.tableSub.unsubscribe();
     this.chartPaused = false;
     this.lastReadingId = null;
@@ -276,11 +283,11 @@ export class PeIotComponent implements OnInit, OnDestroy {
     this.buildChart(readings);
   }
 
-  // GET /api/arus/data/{wellId} tanpa limit -> semua history sumur untuk tabel
+  // GET /api/arus/data/{wellId}?limit= -> data history terakhir sumur untuk tabel
   private loadTableData(well: IotWell): void {
     const wellId = encodeURIComponent(well.name);
     this.isLoadingResults = true;
-    this.tableSub = this.http.get<ArusReading[]>(`/api/arus/data/${wellId}`).subscribe(
+    this.tableSub = this.http.get<ArusReading[]>(`/api/arus/data/${wellId}`, { params: { limit: this.tableLimit.toString() } }).subscribe(
       (readings) => {
         this.isLoadingResults = false;
         this.populateTable(readings || []);
@@ -358,16 +365,19 @@ export class PeIotComponent implements OnInit, OnDestroy {
     }));
   }
 
+  // Paginator & sort dipasang sebelum data diisi, supaya tabel hanya merender
+  // satu halaman (bukan semua baris sekaligus)
   private populateTable(readings: ArusReading[]): void {
+    if (this.paginator) {
+      this.dataSource.paginator = this.paginator;
+      this.paginator.firstPage();
+    }
+    if (this.sort) this.dataSource.sort = this.sort;
+
     this.dataSource.data = this.toRows(readings);
     this.resultsLength = readings.length;
     this.lastTableReadingId = readings.length ? readings[0].Id : null;
     this.tableReady = true;
-
-    setTimeout(() => {
-      if (this.paginator) this.dataSource.paginator = this.paginator;
-      if (this.sort) this.dataSource.sort = this.sort;
-    }, 0);
   }
 
   // Urut menaik berdasarkan waktu agar chart kiri->kanan = lama->baru

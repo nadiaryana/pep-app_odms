@@ -169,7 +169,7 @@ namespace ssc.Areas.PE.Controllers
                 if (latest == null)
                 {
                     // Gagal ambil data: status null, frontend mempertahankan status sebelumnya
-                    return new { wellName = w.wellName, status = (string)null, current = (double?)null, created_at = (string)null };
+                    return new { wellName = w.wellName, status = (string)null, current = (double?)null, created_at = (DateTime?)null };
                 }
 
                 var current = double.TryParse((string)latest["field1"], NumberStyles.Float, CultureInfo.InvariantCulture, out double val) ? val : 0;
@@ -178,7 +178,9 @@ namespace ssc.Areas.PE.Controllers
                     wellName = w.wellName,
                     status = current > 1 ? "ON" : "OFF",
                     current = (double?)current,
-                    created_at = (string)latest["created_at"],
+                    // Tetap DateTime (UTC) supaya terkirim sebagai ISO dengan "Z";
+                    // cast (string) mengubahnya jadi "MM/dd/yyyy HH:mm:ss" tanpa timezone
+                    created_at = latest["created_at"] != null ? latest["created_at"].ToObject<DateTime?>() : null,
                 };
             }));
 

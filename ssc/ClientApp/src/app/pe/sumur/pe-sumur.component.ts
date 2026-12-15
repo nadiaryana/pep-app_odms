@@ -11,11 +11,13 @@ import { poll } from "src/app/polling";
 // Alat mengirim arus ke ThingSpeak tiap 15 detik
 const CHART_POLL_MS = 15000;
 const STATUS_POLL_MS = 15000;
+// Tidak ada data ThingSpeak > 2 menit = OFFLINE (sama dengan batas di IoT Arus)
+const OFFLINE_THRESHOLD_MS = 2 * 60 * 1000;
 
 interface Well {
   id: number;
   name: string;
-  status: "ON" | "OFF" | "UNKNOWN";
+  status: "ON" | "OFF" | "OFFLINE" | "UNKNOWN";
   channelId: string;
   apiKey: string;
 }
@@ -236,7 +238,10 @@ export class SumurComponent implements OnInit, OnDestroy {
       tap((items: any[]) => (items || []).forEach((item: any) => {
         const well = this.wells.find((w: Well) => w.name === item.wellName);
         if (well && item.status) {
-          well.status = item.status;
+          // Data terakhir sudah lama = alat tidak kirim data, status arus terakhir tidak berlaku lagi
+          const lastSeen = item.created_at ? Date.parse(item.created_at) : NaN;
+          const isOffline = isNaN(lastSeen) || Date.now() - lastSeen > OFFLINE_THRESHOLD_MS;
+          well.status = isOffline ? "OFFLINE" : item.status;
         }
       }))
     );
