@@ -34,7 +34,7 @@
           <mat-form-field class="waterfall-date-filter" floatLabel="never">
             <input matInput class="waterfall-datepicker-hidden" [matDatepicker]="start_datePicker"
               [formControl]="start_dateControl" (dateChange)="start_dateChange($event)" readonly>
-            <input matInput [value]="start_dateInput" disabled>
+            <input matInput [value]="start_dateInput || 'Start Date'" disabled>
             <mat-datepicker-toggle matSuffix [for]="start_datePicker" [disabled]="isLoadingResults"></mat-datepicker-toggle>
             <mat-datepicker #start_datePicker></mat-datepicker>
           </mat-form-field>
@@ -42,7 +42,7 @@
           <mat-form-field class="waterfall-date-filter" floatLabel="never">
             <input matInput class="waterfall-datepicker-hidden" [matDatepicker]="end_datePicker"
               [formControl]="end_dateControl" (dateChange)="end_dateChange($event)" readonly>
-            <input matInput [value]="end_dateInput" disabled>
+            <input matInput [value]="end_dateInput || 'End Date'" disabled>
             <mat-datepicker-toggle matSuffix [for]="end_datePicker" [disabled]="isLoadingResults"></mat-datepicker-toggle>
             <mat-datepicker #end_datePicker></mat-datepicker>
           </mat-form-field>
@@ -77,7 +77,7 @@
           <mat-form-field class="waterfall-date-filter" floatLabel="never">
             <input matInput class="waterfall-datepicker-hidden" [matDatepicker]="daily2StartPicker"
               [formControl]="daily2StartControl" (dateChange)="daily2StartChange($event)" readonly>
-            <input matInput [value]="daily2StartInput" disabled>
+            <input matInput [value]="daily2StartInput || 'Start Date'" disabled>
             <mat-datepicker-toggle matSuffix [for]="daily2StartPicker" [disabled]="isLoadingResults"></mat-datepicker-toggle>
             <mat-datepicker #daily2StartPicker></mat-datepicker>
           </mat-form-field>
@@ -85,7 +85,7 @@
           <mat-form-field class="waterfall-date-filter" floatLabel="never">
             <input matInput class="waterfall-datepicker-hidden" [matDatepicker]="daily2EndPicker"
               [formControl]="daily2EndControl" (dateChange)="daily2EndChange($event)" readonly>
-            <input matInput [value]="daily2EndInput" disabled>
+            <input matInput [value]="daily2EndInput || 'End Date'" disabled>
             <mat-datepicker-toggle matSuffix [for]="daily2EndPicker" [disabled]="isLoadingResults"></mat-datepicker-toggle>
             <mat-datepicker #daily2EndPicker></mat-datepicker>
           </mat-form-field>

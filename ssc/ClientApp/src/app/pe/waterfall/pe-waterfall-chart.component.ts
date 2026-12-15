@@ -89,8 +89,8 @@ export class PeWaterfallChartComponent implements OnInit {
 
     this.start_dateControl.setValue(ranges.period1Start, { emitEvent: false });
     this.end_dateControl.setValue(ranges.period1End, { emitEvent: false });
-    this.period2_start_dateControl.setValue(ranges.period2Start, { emitEvent: false });
-    this.period2_end_dateControl.setValue(ranges.period2End, { emitEvent: false });
+    this.period2_start_dateControl.setValue(null, { emitEvent: false });
+    this.period2_end_dateControl.setValue(null, { emitEvent: false });
 
     var p_start = this.route.snapshot.queryParamMap.get('start_date');
     var p_end = this.route.snapshot.queryParamMap.get('end_date');
@@ -100,10 +100,6 @@ export class PeWaterfallChartComponent implements OnInit {
     if (p_end && !isNaN(Date.parse(p_end))) this.end_dateControl.setValue(new Date(p_end), { emitEvent: false });
     if (p2_start && !isNaN(Date.parse(p2_start))) this.period2_start_dateControl.setValue(new Date(p2_start), { emitEvent: false });
     if (p2_end && !isNaN(Date.parse(p2_end))) this.period2_end_dateControl.setValue(new Date(p2_end), { emitEvent: false });
-    if (!mode && (p_start || p_end) && !p2_start && !p2_end) {
-      this.period2_start_dateControl.setValue(null, { emitEvent: false });
-      this.period2_end_dateControl.setValue(null, { emitEvent: false });
-    }
 
     this.start_dateInput = this.formatDate(this.start_dateControl.value);
     this.end_dateInput = this.formatDate(this.end_dateControl.value);

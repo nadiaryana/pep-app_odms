@@ -92,13 +92,17 @@ export class PeProdWaterfallAddComponent implements OnInit {
 
     this.start_dateControl.setValue(dateFromParam('start_date', ranges.period1Start), { emitEvent: false });
     this.end_dateControl.setValue(dateFromParam('end_date', ranges.period1End), { emitEvent: false });
-    this.period2_start_dateControl.setValue(dateFromParam('period2_start_date', ranges.period2Start), { emitEvent: false });
-    this.period2_end_dateControl.setValue(dateFromParam('period2_end_date', ranges.period2End), { emitEvent: false });
+    this.period2_start_dateControl.setValue(dateFromParam('period2_start_date', null), { emitEvent: false });
+    this.period2_end_dateControl.setValue(dateFromParam('period2_end_date', null), { emitEvent: false });
 
     this.start_dateInput = formatDate(this.start_dateControl.value, 'd MMM y', 'en-US');
     this.end_dateInput = formatDate(this.end_dateControl.value, 'd MMM y', 'en-US');
-    this.period2_start_dateInput = formatDate(this.period2_start_dateControl.value, 'd MMM y', 'en-US');
-    this.period2_end_dateInput = formatDate(this.period2_end_dateControl.value, 'd MMM y', 'en-US');
+    this.period2_start_dateInput = this.period2_start_dateControl.value
+      ? formatDate(this.period2_start_dateControl.value, 'd MMM y', 'en-US')
+      : "";
+    this.period2_end_dateInput = this.period2_end_dateControl.value
+      ? formatDate(this.period2_end_dateControl.value, 'd MMM y', 'en-US')
+      : "";
   }
 
   loadKategori() {

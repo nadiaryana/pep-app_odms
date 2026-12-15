@@ -234,14 +234,14 @@ export class PeProdWaterfallListComponent implements OnInit, OnDestroy {
     const weeklyRanges = getWaterfallPeriodRanges('weekly', this.startOfToday());
     this.weekly_start_dateControl.setValue(weeklyRanges.period1Start, { emitEvent: false });
     this.weekly_end_dateControl.setValue(weeklyRanges.period1End, { emitEvent: false });
-    this.start_dateControl.setValue(weeklyRanges.period2Start, { emitEvent: false });
-    this.end_dateControl.setValue(weeklyRanges.period2End, { emitEvent: false });
+    this.start_dateControl.setValue(null, { emitEvent: false });
+    this.end_dateControl.setValue(null, { emitEvent: false });
 
     const dailyRanges = getWaterfallPeriodRanges('daily', this.startOfToday());
     this.daily1StartControl.setValue(dailyRanges.period1Start, { emitEvent: false });
     this.daily1EndControl.setValue(dailyRanges.period1End, { emitEvent: false });
-    this.daily2StartControl.setValue(dailyRanges.period2Start, { emitEvent: false });
-    this.daily2EndControl.setValue(dailyRanges.period2End, { emitEvent: false });
+    this.daily2StartControl.setValue(null, { emitEvent: false });
+    this.daily2EndControl.setValue(null, { emitEvent: false });
 
     const controls = this.getActiveDateControls();
     const queryDates = [
@@ -441,15 +441,19 @@ export class PeProdWaterfallListComponent implements OnInit, OnDestroy {
     this.categoryTotals.set(key, this.toNumber(this.categoryTotals.get(key)) + amount);
   }
 
+  private toIso(date: Date): string {
+    return date ? date.toISOString() : null;
+  }
+
   addRow() {
     const dates = this.getPeriodDates();
     this.router.navigate(['pe', 'waterfall', 'add'], {
       queryParams: {
         period_mode: this.activeTab,
-        start_date: dates.period1Start.toISOString(),
-        end_date: dates.period1End.toISOString(),
-        period2_start_date: dates.period2Start.toISOString(),
-        period2_end_date: dates.period2End.toISOString()
+        start_date: this.toIso(dates.period1Start),
+        end_date: this.toIso(dates.period1End),
+        period2_start_date: this.toIso(dates.period2Start),
+        period2_end_date: this.toIso(dates.period2End)
       }
     });
   }
@@ -459,10 +463,10 @@ export class PeProdWaterfallListComponent implements OnInit, OnDestroy {
     this.router.navigate(['pe', 'waterfall', 'chart'], {
       queryParams: {
         period_mode: this.activeTab,
-        start_date: dates.period1Start.toISOString(),
-        end_date: dates.period1End.toISOString(),
-        period2_start_date: dates.period2Start.toISOString(),
-        period2_end_date: dates.period2End.toISOString()
+        start_date: this.toIso(dates.period1Start),
+        end_date: this.toIso(dates.period1End),
+        period2_start_date: this.toIso(dates.period2Start),
+        period2_end_date: this.toIso(dates.period2End)
       }
     });
   }
