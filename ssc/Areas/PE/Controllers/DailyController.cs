@@ -1032,7 +1032,7 @@ namespace ssc.Areas.PE.Controllers
                 existingKeys = new HashSet<string>(
                     existingDocs
                         .Where(d => d.date.HasValue && d.well != null)
-                        .Select(d => $"{d.date.Value:yyyy-MM-dd}_{d.well}")
+                        .Select(d => $"{d.date.Value:yyyy-MM-dd}_{d.well}_{d.well_string ?? ""}")
                 );
             }
 
@@ -1306,10 +1306,10 @@ namespace ssc.Areas.PE.Controllers
 
                     if (_row_error.date == null && _row_error.well == null)
                     {
-                        var existingKey = $"{_row.date.Value:yyyy-MM-dd}_{_row.well}";
+                        var existingKey = $"{_row.date.Value:yyyy-MM-dd}_{_row.well}_{_row.well_string ?? ""}";
                         if (existingKeys.Contains(existingKey))
                         {
-                            _row_error._row = new ErrorItem { value = "warning", message = "Existing row found, data will be replaced" };
+                            _row_error._row = new ErrorItem { value = "warning", message = "Data sudah diupload, data akan diganti" };
                         }
                     }
                     if (error_count > last_error_count)
@@ -2098,6 +2098,7 @@ namespace ssc.Areas.PE.Controllers
 
                 var filter = Builders<Daily>.Filter.Eq(t => t.date, item.date) &
                             Builders<Daily>.Filter.Eq(t => t.well, item.well) &
+                            Builders<Daily>.Filter.Eq(t => t.well_string, item.well_string) &
                             Builders<Daily>.Filter.Eq(t => t.interval, item.interval);
 
                 var update = Builders<Daily>.Update.Set(t => t.date, item.date)

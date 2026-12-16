@@ -121,3 +121,36 @@ body.landing-active {
     max-width: calc(100vw - 32px);
   }
 }
+
+/* Loading overlay halaman add data: tampil di tengah halaman */
+app-location-add .loading-shade,
+app-actual-add .loading-shade,
+app-actual-add-opr .loading-shade,
+app-barchart-add .loading-shade,
+app-bhp-add .loading-shade,
+app-current-add .loading-shade,
+app-daily-add .loading-shade,
+app-daily-add-osg .loading-shade,
+app-daily-edit-osg .loading-shade,
+app-production-add .loading-shade,
+app-lab-add .loading-shade,
+app-pe-laporan-lab-add .loading-shade,
+app-map-add .loading-shade,
+app-monitoring-rk-add .loading-shade,
+app-monitoring-rk-add-opr .loading-shade,
+app-pumping-add .loading-shade,
+app-rod-pump-data-add .loading-shade,
+app-sonolog-add .loading-shade,
+app-pe-prod-waterfall-add .loading-shade,
+app-well-database-add .loading-shade {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  z-index: 9999 !important;
+}
