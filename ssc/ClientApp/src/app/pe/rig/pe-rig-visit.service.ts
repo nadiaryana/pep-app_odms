@@ -1,0 +1,51 @@
+import { Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { BehaviorSubject, Observable } from 'rxjs';
+import { map } from 'rxjs/operators';
+import { Router, RouterStateSnapshot, ActivatedRoute } from '@angular/router';
+
+import { PeRigVisit } from './pe-rig-visit';
+
+@Injectable({
+  providedIn: 'root'
+})
+
+export class PeRigVisitService {
+  
+  constructor(
+	private http: HttpClient,
+  ) { 
+	
+  }
+
+    add(_pe_rigvisit: PeRigVisit) {
+		return this.http.post<any>('/api/pe/RigVisit', _pe_rigvisit)
+		.pipe(map(res => {
+			return res;
+		}));
+    }
+	
+	deletePeRigVisit(_pe_rigvisit: PeRigVisit) {
+		return this.http.post<any>('/api/pe/RigVisit/Delete', _pe_rigvisit)
+		.pipe(map(res => {
+			return res;
+		}));
+	}
+	
+	editPeRigVisit(_pe_rigvisit: PeRigVisit) {
+		return this.http.post<any>('/api/pe/RigVisit/Edit', _pe_rigvisit)
+		.pipe(map(res => {
+			return res;
+		}));
+	}
+	
+	getOne(_pe_rigvisit: PeRigVisit): Observable<PeRigVisit> {
+		return this.http.post<any>('/api/pe/RigVisit', _pe_rigvisit)
+			.pipe(map(res => res));
+	}
+	updateRigVisit(id: string, payload: Partial<PeRigVisit>) {
+		// Encode ID to handle special characters like #
+		const encodedId = encodeURIComponent(id);
+		return this.http.patch(`/api/pe/RigVisit/${encodedId}`, payload);
+	}
+}

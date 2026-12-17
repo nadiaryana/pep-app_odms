@@ -118,6 +118,9 @@ import { PeProdWaterfallDeleteDialogComponent, PeProdWaterfallListComponent } fr
 import { PeProdWaterfallAddComponent } from './waterfall/pe-prod-waterfall-add.component';
 import { PeWaterfallChartComponent } from './waterfall/pe-waterfall-chart.component';
 import { PeActualEditOprComponent } from './actual/pe-actual-edit-opr.component';
+import { PeRigVisitComponent } from './rig/pe-rig-visit.component';
+import { PeRigVisitListComponent, PeRigVisitDeleteDialogComponent } from './rig/pe-rig-visit-list.component';
+import { PeRigVisitAddComponent } from './rig/pe-rig-visit-add.component';
 // import { PeGrafikComponent } from './grafik/pe-grafik.component';
 
 
@@ -236,6 +239,10 @@ import { PeActualEditOprComponent } from './actual/pe-actual-edit-opr.component'
   PeProdWaterfallDeleteDialogComponent,
   PeProdWaterfallAddComponent,
   PeWaterfallChartComponent,
+  PeRigVisitComponent,
+  PeRigVisitListComponent,
+  PeRigVisitAddComponent,
+  PeRigVisitDeleteDialogComponent,
   
   
 
@@ -294,6 +301,7 @@ import { PeActualEditOprComponent } from './actual/pe-actual-edit-opr.component'
   PeActualDeleteDialogComponent,
   MonitoringRKDeleteDialogComponent,
   PeProdWaterfallDeleteDialogComponent,
+  PeRigVisitDeleteDialogComponent,
   
   // PeSumurDeleteDialogComponent,
   // PeDailyZoneChartDeleteDialogComponent,
@@ -325,13 +333,18 @@ export class PeModule {
             new PanelSubItem("One Slide", "pe/one-slide", "camera"),
             new PanelSubItem("Chan Plot", "pe/chan-plot", "scatter_plot"),
             new PanelSubItem("Aggregate", "pe/aggregate", "change_history"),
-            new PanelSubItem("Barchart", "pe/barchart", "bar_chart", this.pePermission.passPermission("pe/barchart")),
+           
             new PanelSubItem("Optimasi", "pe/optimasi", "tune"),
             ...(this.pePermission.passPermission("pe/actual") ? [new PanelSubItem("Actual", "pe/actual", "data_usage")] : []),
-            new PanelSubItem("Monitoring RK", "pe/monitoring-rk", "fact_check", this.pePermission.passPermission("pe/monitoring-rk")),
+            
             
             
             //new PanelSubItem("Bhp Add", "pe/bhp/add", "playlist_add", this.pePermission.passPermission("pe/bhp/add")),
+            ]),
+        new PanelItem("RIG", "", "", this.pePermission.passPermission("pe/dasboard"), true, [
+             new PanelSubItem("Barchart", "pe/barchart", "bar_chart", this.pePermission.passPermission("pe/barchart")),
+             new PanelSubItem("Monitoring RK", "pe/monitoring-rk", "fact_check", this.pePermission.passPermission("pe/monitoring-rk")),
+             new PanelSubItem("Well Rig Visit History", "pe/rig", "assignment", this.pePermission.passPermission("pe/rig")),
             ]),
         new PanelItem("Production Monitoring", "pe/waterfall", "waterfall_chart", this.pePermission.passPermission("pe/waterfall")),
         new PanelItem("iSRP PCM", "", "waves", this.pePermission.passPermission("pe/dashboard"), true, [

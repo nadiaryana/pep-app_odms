@@ -146,6 +146,12 @@ export class PePermissionService {
 
 	new Menu("iot", true, null, ["PeIot Read"]),
 	new Menu("iot/chart", true, null, ["PeIot Read"]),
+
+	new Menu("rig", true, null, ["PeRigVisit Read"]),
+	new Menu("rig/list", true, null, ["PeRigVisit Read"]),
+	new Menu("rig/add", true, null, ["PeRigVisit Add"]),
+	new Menu("rig/edit", true, /[a-z]/i, ["PeRigVisit Edit"]),
+	new Menu("rig/delete", true, null, ["PeRigVisit Delete"]),
 	];
 	
 	

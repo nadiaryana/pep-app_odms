@@ -1,0 +1,654 @@
+<div class="container-top-bar" [ngClass.gt-sm]="'top-flow'" [ngClass.lt-md]="'top-flow-xs'">
+  <button mat-button color="primary" [disabled]="isLoadingResults" [routerLink]="['/pe/rig/add']" *ngIf="pePermissionService.passPermission('pe/rig/add')"><mat-icon>add</mat-icon> Add/Edit</button>
+  <button mat-button color="warn" (click)="deleteSelected()" [disabled]="!selection.selected.length" *ngIf="pePermissionService.passPermission('pe/rig/delete')"><mat-icon>delete</mat-icon> Delete Selected</button>
+  <button mat-button color="secondary" (click)="exportExcel()" [disabled]="isLoadingResults"><mat-icon>file_download</mat-icon> Export to Excel</button>
+</div>
+
+<div class="container-content" [ngClass.gt-sm]="'top-flow'" [ngClass.lt-md]="'top-flow-xs'">
+
+  <div class="loading-shade" *ngIf="isLoadingResults || isRateLimitReached">
+    <mat-spinner *ngIf="isLoadingResults"></mat-spinner>
+  </div>
+
+  <div class="container-table" [style.max-height]="(commonService.Math.max(commonService.screenHeight - 180, 250))+'px'">
+
+    <table mat-table [dataSource]="dataSource" class="pe-table"
+      matSort matSortActive="well" matSortDisableClear matSortDirection="asc">
+
+    <ng-container matColumnDef="select">
+      <th mat-header-cell *matHeaderCellDef>
+        <mat-checkbox (change)="($event && !isEditing) ? masterToggle() : null"
+          [checked]="selection.hasValue() && isAllSelected()"
+          [indeterminate]="selection.hasValue() && !isAllSelected()"
+          [aria-label]="checkboxLabel()"
+          [disabled]="isEditing" *ngIf="pePermissionService.passPermission('pe/rig/delete')">
+        </mat-checkbox>
+      </th>
+      <td mat-cell *matCellDef="let row">
+        <mat-checkbox (click)="$event.stopPropagation()"
+          (change)="($event && !isEditing) ? selection.toggle(row) : null"
+          [checked]="selection.isSelected(row)"
+          [aria-label]="checkboxLabel(row)"
+          [disabled]="isEditing" *ngIf="pePermissionService.passPermission('pe/rig/delete')">
+        </mat-checkbox>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="well" sticky>
+      <th mat-header-cell *matHeaderCellDef>
+        <div fxLayout="row" fxLayoutAlign="start center">
+          <span mat-sort-header arrowPosition="before" class="mat-sort-header">Well</span>
+          <app-xfilter title="Well" column="well" [selected]="well_xSelected"></app-xfilter>
+        </div>
+      </th>
+      <td mat-cell *matCellDef="let row" class="cell-center" [class.clicked_row]="selection.isSelected(row)">
+        <ng-container *ngIf="!row.isEdit; else editWell">
+          {{ row.well || '-' }}
+        </ng-container>
+        <ng-template #editWell>
+          <input matInput [(ngModel)]="row.well"
+            (keydown.enter)="save(row)" (keydown.escape)="cancel(row)" autofocus>
+        </ng-template>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="install_date">
+      <th mat-header-cell *matHeaderCellDef>
+        <div fxLayout="row" fxLayoutAlign="start center">
+          <span mat-sort-header arrowPosition="before" class="mat-sort-header">Install Date</span>
+          <app-xfilter title="Install Date" column="install_date" format="date" [selected]="install_date_xSelected"></app-xfilter>
+        </div>
+      </th>
+      <td mat-cell *matCellDef="let row" class="cell-center" [class.clicked_row]="selection.isSelected(row)">
+        <ng-container *ngIf="!row.isEdit; else edit_install_date">
+          {{ row.install_date ? (row.install_date | date: 'dd MMM y') : '-' }}
+        </ng-container>
+        <ng-template #edit_install_date>
+          <input matInput type="date" [(ngModel)]="row.install_date"
+                (keydown.enter)="save(row)" (keydown.escape)="cancel(row)" autofocus>
+        </ng-template>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="off_date">
+      <th mat-header-cell *matHeaderCellDef>
+        <div fxLayout="row" fxLayoutAlign="start center">
+          <span mat-sort-header arrowPosition="before" class="mat-sort-header">Off Date</span>
+          <app-xfilter title="Off Date" column="off_date" format="date" [selected]="off_date_xSelected"></app-xfilter>
+        </div>
+      </th>
+      <td mat-cell *matCellDef="let row" class="cell-center" [class.clicked_row]="selection.isSelected(row)">
+        <ng-container *ngIf="!row.isEdit; else edit_off_date">
+          {{ row.off_date ? (row.off_date | date: 'dd MMM y') : '-' }}
+        </ng-container>
+        <ng-template #edit_off_date>
+          <input matInput type="date" [(ngModel)]="row.off_date"
+                (keydown.enter)="save(row)" (keydown.escape)="cancel(row)" autofocus>
+        </ng-template>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="lifting">
+      <th mat-header-cell *matHeaderCellDef>
+        <div fxLayout="row" fxLayoutAlign="start center">
+          <span mat-sort-header arrowPosition="before" class="mat-sort-header">Lifting</span>
+          <app-xfilter title="Lifting" column="lifting" [selected]="lifting_xSelected"></app-xfilter>
+        </div>
+      </th>
+      <td mat-cell *matCellDef="let row" class="cell-center" [class.clicked_row]="selection.isSelected(row)">
+        <ng-container *ngIf="!row.isEdit; else edit_lifting">
+          {{ row.lifting || '-' }}
+        </ng-container>
+        <ng-template #edit_lifting>
+          <input matInput [(ngModel)]="row.lifting"
+                (keydown.enter)="save(row)" (keydown.escape)="cancel(row)" autofocus>
+        </ng-template>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="type">
+      <th mat-header-cell *matHeaderCellDef>
+        <div fxLayout="row" fxLayoutAlign="start center">
+          <span mat-sort-header arrowPosition="before" class="mat-sort-header">Type</span>
+          <app-xfilter title="Type" column="type" [selected]="type_xSelected"></app-xfilter>
+        </div>
+      </th>
+      <td mat-cell *matCellDef="let row" class="cell-center" [class.clicked_row]="selection.isSelected(row)">
+        <ng-container *ngIf="!row.isEdit; else edit_type">
+          {{ row.type || '-' }}
+        </ng-container>
+        <ng-template #edit_type>
+          <input matInput [(ngModel)]="row.type"
+                (keydown.enter)="save(row)" (keydown.escape)="cancel(row)" autofocus>
+        </ng-template>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="downhole">
+      <th mat-header-cell *matHeaderCellDef>
+        <div fxLayout="row" fxLayoutAlign="start center">
+          <span mat-sort-header arrowPosition="before" class="mat-sort-header">Downhole</span>
+          <app-xfilter title="Downhole" column="downhole" [selected]="downhole_xSelected"></app-xfilter>
+        </div>
+      </th>
+      <td mat-cell *matCellDef="let row" class="cell-center" [class.clicked_row]="selection.isSelected(row)">
+        <ng-container *ngIf="!row.isEdit; else edit_downhole">
+          {{ row.downhole || '-' }}
+        </ng-container>
+        <ng-template #edit_downhole>
+          <input matInput [(ngModel)]="row.downhole"
+                (keydown.enter)="save(row)" (keydown.escape)="cancel(row)" autofocus>
+        </ng-template>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="IsRodRotator">
+      <th mat-header-cell *matHeaderCellDef>
+        <div fxLayout="row" fxLayoutAlign="start center">
+          <span mat-sort-header arrowPosition="before" class="mat-sort-header">Rod Rotator</span>
+          <app-xfilter title="Rod Rotator" column="IsRodRotator" [selected]="IsRodRotator_xSelected"></app-xfilter>
+        </div>
+      </th>
+      <td mat-cell *matCellDef="let row" class="cell-center" [class.clicked_row]="selection.isSelected(row)">
+        <ng-container *ngIf="!row.isEdit; else edit_IsRodRotator">
+          {{ row.IsRodRotator ? 'Yes' : 'No' }}
+        </ng-container>
+        <ng-template #edit_IsRodRotator>
+          <mat-checkbox [(ngModel)]="row.IsRodRotator"></mat-checkbox>
+        </ng-template>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="pumping_size">
+      <th mat-header-cell *matHeaderCellDef>
+        <div fxLayout="row" fxLayoutAlign="start center">
+          <span mat-sort-header arrowPosition="before" class="mat-sort-header">Pumping Size</span>
+          <app-xfilter title="Pumping Size" column="pumping_size" format="number" [selected]="pumping_size_xSelected"></app-xfilter>
+        </div>
+      </th>
+      <td mat-cell *matCellDef="let row" class="cell-right" [class.clicked_row]="selection.isSelected(row)">
+        <ng-container *ngIf="!row.isEdit; else edit_pumping_size">
+          {{ row.pumping_size != null ? (row.pumping_size | number: '1.0-2') : '-' }}
+        </ng-container>
+        <ng-template #edit_pumping_size>
+          <input matInput type="number" [(ngModel)]="row.pumping_size"
+                (keydown.enter)="save(row)" (keydown.escape)="cancel(row)" autofocus>
+        </ng-template>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="cap">
+      <th mat-header-cell *matHeaderCellDef>
+        <div fxLayout="row" fxLayoutAlign="start center">
+          <span mat-sort-header arrowPosition="before" class="mat-sort-header">Capacity</span>
+          <app-xfilter title="Capacity" column="cap" format="number" [selected]="cap_xSelected"></app-xfilter>
+        </div>
+      </th>
+      <td mat-cell *matCellDef="let row" class="cell-right" [class.clicked_row]="selection.isSelected(row)">
+        <ng-container *ngIf="!row.isEdit; else edit_cap">
+          {{ row.cap != null ? (row.cap | number: '1.0-2') : '-' }}
+        </ng-container>
+        <ng-template #edit_cap>
+          <input matInput type="number" [(ngModel)]="row.cap"
+                (keydown.enter)="save(row)" (keydown.escape)="cancel(row)" autofocus>
+        </ng-template>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="off_days">
+      <th mat-header-cell *matHeaderCellDef>
+        <div fxLayout="row" fxLayoutAlign="start center">
+          <span mat-sort-header arrowPosition="before" class="mat-sort-header">Off Days</span>
+          <app-xfilter title="Off Days" column="off_days" format="number" [selected]="off_days_xSelected"></app-xfilter>
+        </div>
+      </th>
+      <td mat-cell *matCellDef="let row" class="cell-right" [class.clicked_row]="selection.isSelected(row)">
+        <ng-container *ngIf="!row.isEdit; else edit_off_days">
+          {{ row.off_days != null ? (row.off_days | number: '1.0-2') : '-' }}
+        </ng-container>
+        <ng-template #edit_off_days>
+          <input matInput type="number" [(ngModel)]="row.off_days"
+                (keydown.enter)="save(row)" (keydown.escape)="cancel(row)" autofocus>
+        </ng-template>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="lifetime">
+      <th mat-header-cell *matHeaderCellDef>
+        <div fxLayout="row" fxLayoutAlign="start center">
+          <span mat-sort-header arrowPosition="before" class="mat-sort-header">Lifetime</span>
+          <app-xfilter title="Lifetime" column="lifetime" format="number" [selected]="lifetime_xSelected"></app-xfilter>
+        </div>
+      </th>
+      <td mat-cell *matCellDef="let row" class="cell-right" [class.clicked_row]="selection.isSelected(row)">
+        <ng-container *ngIf="!row.isEdit; else edit_lifetime">
+          {{ row.lifetime != null ? (row.lifetime | number: '1.0-2') : '-' }}
+        </ng-container>
+        <ng-template #edit_lifetime>
+          <input matInput type="number" [(ngModel)]="row.lifetime"
+                (keydown.enter)="save(row)" (keydown.escape)="cancel(row)" autofocus>
+        </ng-template>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="fig_curr_gross">
+      <th mat-header-cell *matHeaderCellDef>
+        <div fxLayout="row" fxLayoutAlign="start center">
+          <span mat-sort-header arrowPosition="before" class="mat-sort-header">Gross</span>
+          <app-xfilter title="Gross" column="fig_curr_gross" format="number" [selected]="fig_curr_gross_xSelected"></app-xfilter>
+        </div>
+      </th>
+      <td mat-cell *matCellDef="let row" class="cell-right" [class.clicked_row]="selection.isSelected(row)">
+        <ng-container *ngIf="!row.isEdit; else edit_fig_curr_gross">
+          {{ row.fig_curr_gross != null ? (row.fig_curr_gross | number: '1.0-2') : '-' }}
+        </ng-container>
+        <ng-template #edit_fig_curr_gross>
+          <input matInput type="number" [(ngModel)]="row.fig_curr_gross"
+                (keydown.enter)="save(row)" (keydown.escape)="cancel(row)" autofocus>
+        </ng-template>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="fig_curr_net">
+      <th mat-header-cell *matHeaderCellDef>
+        <div fxLayout="row" fxLayoutAlign="start center">
+          <span mat-sort-header arrowPosition="before" class="mat-sort-header">Net</span>
+          <app-xfilter title="Net" column="fig_curr_net" format="number" [selected]="fig_curr_net_xSelected"></app-xfilter>
+        </div>
+      </th>
+      <td mat-cell *matCellDef="let row" class="cell-right" [class.clicked_row]="selection.isSelected(row)">
+        <ng-container *ngIf="!row.isEdit; else edit_fig_curr_net">
+          {{ row.fig_curr_net != null ? (row.fig_curr_net | number: '1.0-2') : '-' }}
+        </ng-container>
+        <ng-template #edit_fig_curr_net>
+          <input matInput type="number" [(ngModel)]="row.fig_curr_net"
+                (keydown.enter)="save(row)" (keydown.escape)="cancel(row)" autofocus>
+        </ng-template>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="wc">
+      <th mat-header-cell *matHeaderCellDef>
+        <div fxLayout="row" fxLayoutAlign="start center">
+          <span mat-sort-header arrowPosition="before" class="mat-sort-header">WC</span>
+          <app-xfilter title="WC" column="wc" format="number" [selected]="wc_xSelected"></app-xfilter>
+        </div>
+      </th>
+      <td mat-cell *matCellDef="let row" class="cell-right" [class.clicked_row]="selection.isSelected(row)">
+        <ng-container *ngIf="!row.isEdit; else edit_wc">
+          {{ row.wc != null ? (row.wc | number: '1.0-2') : '-' }}
+        </ng-container>
+        <ng-template #edit_wc>
+          <input matInput type="number" [(ngModel)]="row.wc"
+                (keydown.enter)="save(row)" (keydown.escape)="cancel(row)" autofocus>
+        </ng-template>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="pump_eff">
+      <th mat-header-cell *matHeaderCellDef>
+        <div fxLayout="row" fxLayoutAlign="start center">
+          <span mat-sort-header arrowPosition="before" class="mat-sort-header">Pump Eff</span>
+          <app-xfilter title="Pump Eff" column="pump_eff" format="number" [selected]="pump_eff_xSelected"></app-xfilter>
+        </div>
+      </th>
+      <td mat-cell *matCellDef="let row" class="cell-right" [class.clicked_row]="selection.isSelected(row)">
+        <ng-container *ngIf="!row.isEdit; else edit_pump_eff">
+          {{ row.pump_eff != null ? (row.pump_eff | number: '1.0-2') : '-' }}
+        </ng-container>
+        <ng-template #edit_pump_eff>
+          <input matInput type="number" [(ngModel)]="row.pump_eff"
+                (keydown.enter)="save(row)" (keydown.escape)="cancel(row)" autofocus>
+        </ng-template>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="intake">
+      <th mat-header-cell *matHeaderCellDef>
+        <div fxLayout="row" fxLayoutAlign="start center">
+          <span mat-sort-header arrowPosition="before" class="mat-sort-header">Intake</span>
+          <app-xfilter title="Intake" column="intake" format="number" [selected]="intake_xSelected"></app-xfilter>
+        </div>
+      </th>
+      <td mat-cell *matCellDef="let row" class="cell-right" [class.clicked_row]="selection.isSelected(row)">
+        <ng-container *ngIf="!row.isEdit; else edit_intake">
+          {{ row.intake != null ? (row.intake | number: '1.0-2') : '-' }}
+        </ng-container>
+        <ng-template #edit_intake>
+          <input matInput type="number" [(ngModel)]="row.intake"
+                (keydown.enter)="save(row)" (keydown.escape)="cancel(row)" autofocus>
+        </ng-template>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="subm">
+      <th mat-header-cell *matHeaderCellDef>
+        <div fxLayout="row" fxLayoutAlign="start center">
+          <span mat-sort-header arrowPosition="before" class="mat-sort-header">Submergence</span>
+          <app-xfilter title="Submergence" column="subm" format="number" [selected]="subm_xSelected"></app-xfilter>
+        </div>
+      </th>
+      <td mat-cell *matCellDef="let row" class="cell-right" [class.clicked_row]="selection.isSelected(row)">
+        <ng-container *ngIf="!row.isEdit; else edit_subm">
+          {{ row.subm != null ? (row.subm | number: '1.0-2') : '-' }}
+        </ng-container>
+        <ng-template #edit_subm>
+          <input matInput type="number" [(ngModel)]="row.subm"
+                (keydown.enter)="save(row)" (keydown.escape)="cancel(row)" autofocus>
+        </ng-template>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="sr_tigaperempat">
+      <th mat-header-cell *matHeaderCellDef>
+        <div fxLayout="row" fxLayoutAlign="start center">
+          <span mat-sort-header arrowPosition="before" class="mat-sort-header">SR 3/4</span>
+          <app-xfilter title="SR 3/4" column="sr_tigaperempat" format="number" [selected]="sr_tigaperempat_xSelected"></app-xfilter>
+        </div>
+      </th>
+      <td mat-cell *matCellDef="let row" class="cell-right" [class.clicked_row]="selection.isSelected(row)">
+        <ng-container *ngIf="!row.isEdit; else edit_sr_tigaperempat">
+          {{ row.sr_tigaperempat != null ? (row.sr_tigaperempat | number: '1.0-2') : '-' }}
+        </ng-container>
+        <ng-template #edit_sr_tigaperempat>
+          <input matInput type="number" [(ngModel)]="row.sr_tigaperempat"
+                (keydown.enter)="save(row)" (keydown.escape)="cancel(row)" autofocus>
+        </ng-template>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="sr_tujuhperlapan">
+      <th mat-header-cell *matHeaderCellDef>
+        <div fxLayout="row" fxLayoutAlign="start center">
+          <span mat-sort-header arrowPosition="before" class="mat-sort-header">SR 7/8</span>
+          <app-xfilter title="SR 7/8" column="sr_tujuhperlapan" format="number" [selected]="sr_tujuhperlapan_xSelected"></app-xfilter>
+        </div>
+      </th>
+      <td mat-cell *matCellDef="let row" class="cell-right" [class.clicked_row]="selection.isSelected(row)">
+        <ng-container *ngIf="!row.isEdit; else edit_sr_tujuhperlapan">
+          {{ row.sr_tujuhperlapan != null ? (row.sr_tujuhperlapan | number: '1.0-2') : '-' }}
+        </ng-container>
+        <ng-template #edit_sr_tujuhperlapan>
+          <input matInput type="number" [(ngModel)]="row.sr_tujuhperlapan"
+                (keydown.enter)="save(row)" (keydown.escape)="cancel(row)" autofocus>
+        </ng-template>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="sr_satu">
+      <th mat-header-cell *matHeaderCellDef>
+        <div fxLayout="row" fxLayoutAlign="start center">
+          <span mat-sort-header arrowPosition="before" class="mat-sort-header">SR 1</span>
+          <app-xfilter title="SR 1" column="sr_satu" format="number" [selected]="sr_satu_xSelected"></app-xfilter>
+        </div>
+      </th>
+      <td mat-cell *matCellDef="let row" class="cell-right" [class.clicked_row]="selection.isSelected(row)">
+        <ng-container *ngIf="!row.isEdit; else edit_sr_satu">
+          {{ row.sr_satu != null ? (row.sr_satu | number: '1.0-2') : '-' }}
+        </ng-container>
+        <ng-template #edit_sr_satu>
+          <input matInput type="number" [(ngModel)]="row.sr_satu"
+                (keydown.enter)="save(row)" (keydown.escape)="cancel(row)" autofocus>
+        </ng-template>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="pprl">
+      <th mat-header-cell *matHeaderCellDef>
+        <div fxLayout="row" fxLayoutAlign="start center">
+          <span mat-sort-header arrowPosition="before" class="mat-sort-header">PPRL</span>
+          <app-xfilter title="PPRL" column="pprl" format="number" [selected]="pprl_xSelected"></app-xfilter>
+        </div>
+      </th>
+      <td mat-cell *matCellDef="let row" class="cell-right" [class.clicked_row]="selection.isSelected(row)">
+        <ng-container *ngIf="!row.isEdit; else edit_pprl">
+          {{ row.pprl != null ? (row.pprl | number: '1.0-2') : '-' }}
+        </ng-container>
+        <ng-template #edit_pprl>
+          <input matInput type="number" [(ngModel)]="row.pprl"
+                (keydown.enter)="save(row)" (keydown.escape)="cancel(row)" autofocus>
+        </ng-template>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="mprl">
+      <th mat-header-cell *matHeaderCellDef>
+        <div fxLayout="row" fxLayoutAlign="start center">
+          <span mat-sort-header arrowPosition="before" class="mat-sort-header">MPRL</span>
+          <app-xfilter title="MPRL" column="mprl" format="number" [selected]="mprl_xSelected"></app-xfilter>
+        </div>
+      </th>
+      <td mat-cell *matCellDef="let row" class="cell-right" [class.clicked_row]="selection.isSelected(row)">
+        <ng-container *ngIf="!row.isEdit; else edit_mprl">
+          {{ row.mprl != null ? (row.mprl | number: '1.0-2') : '-' }}
+        </ng-container>
+        <ng-template #edit_mprl>
+          <input matInput type="number" [(ngModel)]="row.mprl"
+                (keydown.enter)="save(row)" (keydown.escape)="cancel(row)" autofocus>
+        </ng-template>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="mprl_per_prl">
+      <th mat-header-cell *matHeaderCellDef>
+        <div fxLayout="row" fxLayoutAlign="start center">
+          <span mat-sort-header arrowPosition="before" class="mat-sort-header">MPRL/PRL</span>
+          <app-xfilter title="MPRL/PRL" column="mprl_per_prl" format="number" [selected]="mprl_per_prl_xSelected"></app-xfilter>
+        </div>
+      </th>
+      <td mat-cell *matCellDef="let row" class="cell-right" [class.clicked_row]="selection.isSelected(row)">
+        <ng-container *ngIf="!row.isEdit; else edit_mprl_per_prl">
+          {{ row.mprl_per_prl != null ? (row.mprl_per_prl | number: '1.0-2') : '-' }}
+        </ng-container>
+        <ng-template #edit_mprl_per_prl>
+          <input matInput type="number" [(ngModel)]="row.mprl_per_prl"
+                (keydown.enter)="save(row)" (keydown.escape)="cancel(row)" autofocus>
+        </ng-template>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="pip">
+      <th mat-header-cell *matHeaderCellDef>
+        <div fxLayout="row" fxLayoutAlign="start center">
+          <span mat-sort-header arrowPosition="before" class="mat-sort-header">PIP</span>
+          <app-xfilter title="PIP" column="pip" format="number" [selected]="pip_xSelected"></app-xfilter>
+        </div>
+      </th>
+      <td mat-cell *matCellDef="let row" class="cell-right" [class.clicked_row]="selection.isSelected(row)">
+        <ng-container *ngIf="!row.isEdit; else edit_pip">
+          {{ row.pip != null ? (row.pip | number: '1.0-2') : '-' }}
+        </ng-container>
+        <ng-template #edit_pip>
+          <input matInput type="number" [(ngModel)]="row.pip"
+                (keydown.enter)="save(row)" (keydown.escape)="cancel(row)" autofocus>
+        </ng-template>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="calc_pd">
+      <th mat-header-cell *matHeaderCellDef>
+        <div fxLayout="row" fxLayoutAlign="start center">
+          <span mat-sort-header arrowPosition="before" class="mat-sort-header">Calc PD</span>
+          <app-xfilter title="Calc PD" column="calc_pd" format="number" [selected]="calc_pd_xSelected"></app-xfilter>
+        </div>
+      </th>
+      <td mat-cell *matCellDef="let row" class="cell-right" [class.clicked_row]="selection.isSelected(row)">
+        <ng-container *ngIf="!row.isEdit; else edit_calc_pd">
+          {{ row.calc_pd != null ? (row.calc_pd | number: '1.0-2') : '-' }}
+        </ng-container>
+        <ng-template #edit_calc_pd>
+          <input matInput type="number" [(ngModel)]="row.calc_pd"
+                (keydown.enter)="save(row)" (keydown.escape)="cancel(row)" autofocus>
+        </ng-template>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="fillage">
+      <th mat-header-cell *matHeaderCellDef>
+        <div fxLayout="row" fxLayoutAlign="start center">
+          <span mat-sort-header arrowPosition="before" class="mat-sort-header">Fillage</span>
+          <app-xfilter title="Fillage" column="fillage" format="number" [selected]="fillage_xSelected"></app-xfilter>
+        </div>
+      </th>
+      <td mat-cell *matCellDef="let row" class="cell-right" [class.clicked_row]="selection.isSelected(row)">
+        <ng-container *ngIf="!row.isEdit; else edit_fillage">
+          {{ row.fillage != null ? (row.fillage | number: '1.0-2') : '-' }}
+        </ng-container>
+        <ng-template #edit_fillage>
+          <input matInput type="number" [(ngModel)]="row.fillage"
+                (keydown.enter)="save(row)" (keydown.escape)="cancel(row)" autofocus>
+        </ng-template>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="spm">
+      <th mat-header-cell *matHeaderCellDef>
+        <div fxLayout="row" fxLayoutAlign="start center">
+          <span mat-sort-header arrowPosition="before" class="mat-sort-header">SPM</span>
+          <app-xfilter title="SPM" column="spm" format="number" [selected]="spm_xSelected"></app-xfilter>
+        </div>
+      </th>
+      <td mat-cell *matCellDef="let row" class="cell-right" [class.clicked_row]="selection.isSelected(row)">
+        <ng-container *ngIf="!row.isEdit; else edit_spm">
+          {{ row.spm != null ? (row.spm | number: '1.0-2') : '-' }}
+        </ng-container>
+        <ng-template #edit_spm>
+          <input matInput type="number" [(ngModel)]="row.spm"
+                (keydown.enter)="save(row)" (keydown.escape)="cancel(row)" autofocus>
+        </ng-template>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="sl">
+      <th mat-header-cell *matHeaderCellDef>
+        <div fxLayout="row" fxLayoutAlign="start center">
+          <span mat-sort-header arrowPosition="before" class="mat-sort-header">SL</span>
+          <app-xfilter title="SL" column="sl" format="number" [selected]="sl_xSelected"></app-xfilter>
+        </div>
+      </th>
+      <td mat-cell *matCellDef="let row" class="cell-right" [class.clicked_row]="selection.isSelected(row)">
+        <ng-container *ngIf="!row.isEdit; else edit_sl">
+          {{ row.sl != null ? (row.sl | number: '1.0-2') : '-' }}
+        </ng-container>
+        <ng-template #edit_sl>
+          <input matInput type="number" [(ngModel)]="row.sl"
+                (keydown.enter)="save(row)" (keydown.escape)="cancel(row)" autofocus>
+        </ng-template>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="at_tiga">
+      <th mat-header-cell *matHeaderCellDef>
+        <div fxLayout="row" fxLayoutAlign="start center">
+          <span mat-sort-header arrowPosition="before" class="mat-sort-header">AT 3</span>
+          <app-xfilter title="AT 3" column="at_tiga" format="number" [selected]="at_tiga_xSelected"></app-xfilter>
+        </div>
+      </th>
+      <td mat-cell *matCellDef="let row" class="cell-right" [class.clicked_row]="selection.isSelected(row)">
+        <ng-container *ngIf="!row.isEdit; else edit_at_tiga">
+          {{ row.at_tiga != null ? (row.at_tiga | number: '1.0-2') : '-' }}
+        </ng-container>
+        <ng-template #edit_at_tiga>
+          <input matInput type="number" [(ngModel)]="row.at_tiga"
+                (keydown.enter)="save(row)" (keydown.escape)="cancel(row)" autofocus>
+        </ng-template>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="at_tujuh">
+      <th mat-header-cell *matHeaderCellDef>
+        <div fxLayout="row" fxLayoutAlign="start center">
+          <span mat-sort-header arrowPosition="before" class="mat-sort-header">AT 7</span>
+          <app-xfilter title="AT 7" column="at_tujuh" format="number" [selected]="at_tujuh_xSelected"></app-xfilter>
+        </div>
+      </th>
+      <td mat-cell *matCellDef="let row" class="cell-right" [class.clicked_row]="selection.isSelected(row)">
+        <ng-container *ngIf="!row.isEdit; else edit_at_tujuh">
+          {{ row.at_tujuh != null ? (row.at_tujuh | number: '1.0-2') : '-' }}
+        </ng-container>
+        <ng-template #edit_at_tujuh>
+          <input matInput type="number" [(ngModel)]="row.at_tujuh"
+                (keydown.enter)="save(row)" (keydown.escape)="cancel(row)" autofocus>
+        </ng-template>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="at_satu">
+      <th mat-header-cell *matHeaderCellDef>
+        <div fxLayout="row" fxLayoutAlign="start center">
+          <span mat-sort-header arrowPosition="before" class="mat-sort-header">AT 1</span>
+          <app-xfilter title="AT 1" column="at_satu" format="number" [selected]="at_satu_xSelected"></app-xfilter>
+        </div>
+      </th>
+      <td mat-cell *matCellDef="let row" class="cell-right" [class.clicked_row]="selection.isSelected(row)">
+        <ng-container *ngIf="!row.isEdit; else edit_at_satu">
+          {{ row.at_satu != null ? (row.at_satu | number: '1.0-2') : '-' }}
+        </ng-container>
+        <ng-template #edit_at_satu>
+          <input matInput type="number" [(ngModel)]="row.at_satu"
+                (keydown.enter)="save(row)" (keydown.escape)="cancel(row)" autofocus>
+        </ng-template>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="remarks">
+      <th mat-header-cell *matHeaderCellDef>
+        <div fxLayout="row" fxLayoutAlign="start center">
+          <span mat-sort-header arrowPosition="before" class="mat-sort-header">Remarks</span>
+          <app-xfilter title="Remarks" column="remarks" [selected]="remarks_xSelected"></app-xfilter>
+        </div>
+      </th>
+      <td mat-cell *matCellDef="let row" class="cell-left" [class.clicked_row]="selection.isSelected(row)">
+        <ng-container *ngIf="!row.isEdit; else editRemarks">
+          {{ row.remarks || '-' }}
+        </ng-container>
+        <ng-template #editRemarks>
+          <input matInput [(ngModel)]="row.remarks"
+            (keydown.enter)="save(row)" (keydown.escape)="cancel(row)" autofocus>
+        </ng-template>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="action" stickyEnd>
+      <th mat-header-cell *matHeaderCellDef class="cell-center action-column">
+        Action
+      </th>
+      <td mat-cell *matCellDef="let row" class="cell-center action-column">
+        <button
+          mat-icon-button
+          color="primary"
+          *ngIf="!row.isEdit && pePermissionService.passPermission('pe/rig/edit')"
+          (click)="$event.stopPropagation(); edit(row)"
+          matTooltip="Edit">
+          <mat-icon>edit</mat-icon>
+        </button>
+
+        <ng-container *ngIf="row.isEdit">
+          <button
+            mat-icon-button
+            color="accent"
+            (click)="$event.stopPropagation(); save(row)"
+            matTooltip="Save">
+            <mat-icon>check</mat-icon>
+          </button>
+
+          <button
+            mat-icon-button
+            color="warn"
+            (click)="$event.stopPropagation(); cancel(row)"
+            matTooltip="Cancel">
+            <mat-icon>close</mat-icon>
+          </button>
+        </ng-container>
+      </td>
+    </ng-container>
+
+   <tr mat-header-row *matHeaderRowDef='displayedColumns; sticky: true'></tr>
+   <tr mat-row *matRowDef='let row; columns: displayedColumns;' (click)="(!isEditing) ? selection.toggle(row) : null"></tr>
+ </table>
+</div>
+
+<mat-paginator [length]="resultsLength" [pageSizeOptions]="[50, 100, 500, 1000]" showFirstLastButtons></mat-paginator>
+<router-outlet></router-outlet>
+<router-outlet name="overlay2"></router-outlet>
+</div>

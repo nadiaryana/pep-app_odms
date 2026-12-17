@@ -1,0 +1,35 @@
+export interface PeRigVisit {
+	_id: string;
+	well: string;
+	install_date?: string;
+	off_date?: string;
+	lifting?: string;
+	type?: string;
+	downhole?: string;
+	IsRodRotator?: boolean;
+	pumping_size?: number;
+	cap?: number;
+	off_days?: number;
+	lifetime?: number;
+	fig_curr_gross?: number;
+	fig_curr_net?: number;
+	wc?: number;
+	pump_eff?: number;
+	intake?: number;
+	subm?: number;
+	remarks?: string;
+	sr_tigaperempat?: number;
+	sr_tujuhperlapan?: number;
+	sr_satu?: number;
+	pprl?: number;
+	mprl?: number;
+	mprl_per_prl?: number;
+	pip?: number;
+	calc_pd?: number;
+	fillage?: number;
+	spm?: number;
+	sl?: number;
+	at_tiga?: number;
+	at_tujuh?: number;
+	at_satu?: number;
+}
