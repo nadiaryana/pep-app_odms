@@ -40,7 +40,7 @@ export class LoginComponent implements OnInit, OnDestroy {
 				this.loginForm.enable()
 				return;
 			}
-			this.router.navigate(['/dashboard']);
+			this.router.navigateByUrl('/dashboard');
 
 			this.submitting = false; 
 			this.loginForm.enable();

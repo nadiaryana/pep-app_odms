@@ -984,13 +984,24 @@ export class PeDashboardComponent   {
 
 
 
+  // Data di DB disimpan sebagai jam 00:00 WITA (UTC+8), jadi tanggal
+  // dikirim & dibaca dengan UTC+8, bukan timezone device.
+  toServerISO(d: Date): string {
+    return new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - 8 * 3600 * 1000).toISOString();
+  }
+
+  toServerDate(value): Date {
+    var d = new Date(new Date(value).getTime() + 8 * 3600 * 1000);
+    return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+  }
+
   refresh_Production() {
     this.isLoadingProduction = true;
    
     var end_date = this.dateControl.value;
     var start_date = new Date(end_date.getFullYear(), end_date.getMonth() - 1, end_date.getDate());
    
-    this.http.get('/api/pe/production', { params: { sort: 'date', order: 'asc', pagesize: '10000', columnfilter: '{"date":[{"opr":"gte","val":"'+start_date.toISOString()+'","log":"and"},{"opr":"lte","val":"'+end_date.toISOString()+'","log":"and"}]}'}}).subscribe(res => {
+    this.http.get('/api/pe/production', { params: { sort: 'date', order: 'asc', pagesize: '10000', columnfilter: '{"date":[{"opr":"gte","val":"'+this.toServerISO(start_date)+'","log":"and"},{"opr":"lte","val":"'+this.toServerISO(end_date)+'","log":"and"}]}'}}).subscribe(res => {
 
       var categories = [];
       var series_operation = [];
@@ -1004,7 +1015,7 @@ export class PeDashboardComponent   {
 
       res["items"].map(d => {
         console.log("this" + d);
-        var xdt = new Date(d.date);
+        var xdt = this.toServerDate(d.date);
         //var dt = [xdt.getDate(), xdt.getMonth() + 1, xdt.getFullYear().toString().substr(-2)].join("-");
         var dt = [xdt.getDate(), xdt.toLocaleString('en', { month: 'short' }), xdt.getFullYear().toString().substr(-2)].join("-");
         //var dt = xdt;
@@ -1016,11 +1027,11 @@ export class PeDashboardComponent   {
         series_gas.push({ name: dt, y: d.gas / 1000 });
         series_gas_sales.push({ name: dt, y: d.gas_sales / 1000 });
         console.log(this.dateControl.value.toLocaleDateString("id-ID"));
-        console.log(new Date(d.date).toLocaleDateString("id-ID"));
+        console.log(this.toServerDate(d.date).toLocaleDateString("id-ID"));
 
         //Check data (Daily upload) on database
         //if value is 0. Data not uploaded yet.
-        if (this.dateControl.value.toLocaleDateString("id-ID") == new Date(d.date).toLocaleDateString("id-ID")) {
+        if (this.dateControl.value.toLocaleDateString("id-ID") == this.toServerDate(d.date).toLocaleDateString("id-ID")) {
           this.valueSOT = d.sot;
           this.valueFigure = d.figure;
           this.valueGas = d.gas;
@@ -1064,10 +1075,10 @@ export class PeDashboardComponent   {
 
     });
 
-    this.http.get('/api/pe/actual', { params: { sort: 'date', order: 'asc', pagesize: '10000', columnfilter: '{"date":[{"opr":"gte","val":"'+start_date.toISOString()+'","log":"and"},{"opr":"lte","val":"'+end_date.toISOString()+'","log":"and"}]}'}}).subscribe(res => {
+    this.http.get('/api/pe/actual', { params: { sort: 'date', order: 'asc', pagesize: '10000', columnfilter: '{"date":[{"opr":"gte","val":"'+this.toServerISO(start_date)+'","log":"and"},{"opr":"lte","val":"'+this.toServerISO(end_date)+'","log":"and"}]}'}}).subscribe(res => {
       let tempPrevOperationActual = 0;
       res["items"].map(d => {
-        if (this.dateControl.value.toLocaleDateString("id-ID") == new Date(d.date).toLocaleDateString("id-ID")) {
+        if (this.dateControl.value.toLocaleDateString("id-ID") == this.toServerDate(d.date).toLocaleDateString("id-ID")) {
           this.valueOperationActual = d.total_opr;
           this.valueOperationActualDiff = tempPrevOperationActual !== 0 ? d.total_opr - tempPrevOperationActual : null;
         } else {
@@ -1087,7 +1098,7 @@ export class PeDashboardComponent   {
     var start_date = this.dateControl2.value;
     var end_date = this.dateControl3.value;
 
-    this.http.get('/api/pe/production', { params: { sort: 'date', order: 'asc', pagesize: '0', columnfilter: '{"date":[{"opr":"gte","val":"' + start_date.toISOString() + '","log":"and"},{"opr":"lte","val":"' + end_date.toISOString() + '","log":"and"}]}' } }).subscribe(res => {
+    this.http.get('/api/pe/production', { params: { sort: 'date', order: 'asc', pagesize: '0', columnfilter: '{"date":[{"opr":"gte","val":"' + this.toServerISO(start_date) + '","log":"and"},{"opr":"lte","val":"' + this.toServerISO(end_date) + '","log":"and"}]}' } }).subscribe(res => {
 
       var categories = [];
       var series_operation = [];
@@ -1102,7 +1113,7 @@ export class PeDashboardComponent   {
 
       res["items"].map(d => {
         console.log("this" + d);
-        var xdt = new Date(d.date);
+        var xdt = this.toServerDate(d.date);
         //var dt = [xdt.getDate(), xdt.getMonth() + 1, xdt.getFullYear().toString().substr(-2)].join("-");
         var dt = [xdt.getDate(), xdt.toLocaleString('en', { month: 'short' }), xdt.getFullYear().toString().substr(-2)].join("-");
         //var dt = xdt;
@@ -1119,7 +1130,7 @@ export class PeDashboardComponent   {
         series_wpnb_gas.push(d.wpnb_gas);
 
         console.log(this.dateControl.value.toLocaleDateString("id-ID"));
-        console.log(new Date(d.date).toLocaleDateString("id-ID"));
+        console.log(this.toServerDate(d.date).toLocaleDateString("id-ID"));
       });
 
       this.oil_chart_options["subtitle"]["text"] = "( " + start_date.toLocaleDateString("id-ID", { month: "short", year: "numeric", day: "numeric" }) + " - " + end_date.toLocaleDateString("id-ID", { month: "short", year: "numeric", day: "numeric" }) + " )";
@@ -1154,7 +1165,7 @@ export class PeDashboardComponent   {
   }
 
   refresh_Gas() {
-    this.http.get('/api/pe/data', {params: {type:"structure_production", date: this.dateControl.value.toISOString()}}).subscribe(res => {
+    this.http.get('/api/pe/data', {params: {type:"structure_production", date: this.toServerISO(this.dateControl.value)}}).subscribe(res => {
 
       var categories = [];
       var series = [{name: "Oil", data: []}, {name: "Gas", data: []}];
@@ -1176,7 +1187,7 @@ export class PeDashboardComponent   {
   }
 
   refresh_WellStatus() {
-    this.http.get('/api/pe/data', { params: { type: "well_status", date: this.dateControl2.value.toISOString(), end_date: this.dateControl3.value.toISOString() } }).subscribe(res => {
+    this.http.get('/api/pe/data', { params: { type: "well_status", date: this.toServerISO(this.dateControl2.value), end_date: this.toServerISO(this.dateControl3.value) } }).subscribe(res => {
       
       var series_data = [];
       res["data"].map(function (d) {
@@ -1200,7 +1211,7 @@ export class PeDashboardComponent   {
         //var dt = [xdt.getDate(), xdt.getMonth() + 1, xdt.getFullYear().toString().substr(-2)].join("/");
         const xdt = new Date(daw.dates);
         date_category.push(
-          formatDate(xdt, 'dd MMM yyyy', 'en-US')
+          formatDate(xdt, 'dd MMM yyyy', 'en-US', '+0800')
         );
         act_well_series_data.push(Math.round(daw.count));
 
@@ -1243,7 +1254,7 @@ export class PeDashboardComponent   {
   }
   
   refresh_WellOff() {
-    this.http.get('/api/pe/data', { params: { type: "well_off", date: this.dateControl2.value.toISOString(), end_date: this.dateControl3.value.toISOString() } }).subscribe(res => {
+    this.http.get('/api/pe/data', { params: { type: "well_off", date: this.toServerISO(this.dateControl2.value), end_date: this.toServerISO(this.dateControl3.value) } }).subscribe(res => {
     
       var series_data = [];
       res["data"].map(function (d) {
@@ -1269,7 +1280,7 @@ export class PeDashboardComponent   {
 		//console.log("Ini apalagiii: "+date_category.push(xdt));
         const xdt = new Date(daw.dates);
           date_category.push(
-            formatDate(xdt, 'dd MMM yyyy', 'en-US')
+            formatDate(xdt, 'dd MMM yyyy', 'en-US', '+0800')
           );
           act_well_series_data.push(Math.round(daw.count));
 
@@ -1319,7 +1330,7 @@ export class PeDashboardComponent   {
   
 
  /* refresh_StructureProduction() {
-    this.http.get('/api/pe/data', {params: {type:"structure_production", date: this.dateControl.value.toISOString()}}).subscribe(res => {
+    this.http.get('/api/pe/data', {params: {type:"structure_production", date: this.toServerISO(this.dateControl.value)}}).subscribe(res => {
 
       var categories = [];
       var series = [{name: "Oil", color: "#A9D18E", data: []}, {name: "Gas", color: "#F4B183", data: []}];
@@ -1340,7 +1351,7 @@ export class PeDashboardComponent   {
   }
 
   refresh_WellProduction() {
-    this.http.get('/api/pe/data', {params: {type:"well_production", date: this.dateControl.value.toISOString()}}).subscribe(res => {
+    this.http.get('/api/pe/data', {params: {type:"well_production", date: this.toServerISO(this.dateControl.value)}}).subscribe(res => {
 
       var series_data = [];
       res["data"].map(function (d) {
@@ -1357,7 +1368,7 @@ export class PeDashboardComponent   {
   }
   */
   refresh_WellRank() {
-    this.http.get('/api/pe/data', { params: { type: "well_rank", date: this.dateControl.value.toISOString() } }).subscribe(res => {
+    this.http.get('/api/pe/data', { params: { type: "well_rank", date: this.toServerISO(this.dateControl.value) } }).subscribe(res => {
 
       var categories = [];
       var series = [{ name: "Oil", color: "#A9D18E", data: [] }];
@@ -1400,14 +1411,14 @@ export class PeDashboardComponent   {
 	// console.log("Hari apa ini : "+day_get);
 	console.log("datee Berapa: "+datee+" - tahun berapa: "+tahun);
 	
-    this.http.get('/api/pe/production', { params: { sort: 'date', order: 'asc', pagesize: '10000', columnfilter: '{"date":[{"opr":"gte","val":"' + 'Jan 1 ' + tahun + '","log":"and"},{"opr":"lte","val":"' + end_date.toISOString() + '","log":"and"}]}' } }).subscribe(res => {
+    this.http.get('/api/pe/production', { params: { sort: 'date', order: 'asc', pagesize: '10000', columnfilter: '{"date":[{"opr":"gte","val":"' + 'Jan 1 ' + tahun + '","log":"and"},{"opr":"lte","val":"' + this.toServerISO(end_date) + '","log":"and"}]}' } }).subscribe(res => {
 
       var categories = [];
       var series_operation = [];
       var series_sot = [];
 
       
-	  var cat = res["items"].map(d => formatDate(d["date"], "dd-MMM-yy", "en-US"));
+	  var cat = res["items"].map(d => formatDate(d["date"], "dd-MMM-yy", "en-US", "+0800"));
 	  var opr = res["items"].map(d => d["operation"])
 	  var sot = res["items"].map(d => d["sot"])
 	  let opr_ytd = 0;
@@ -1549,10 +1560,10 @@ export class PeDashboardComponent   {
 	// console.log("Hari apa ini : "+day_get);
 	// console.log("Tgl Berapa: "+this.dateControl3.value);
 	
-    this.http.get('/api/pe/production', { params: { sort: 'date', order: 'asc', pagesize: '10000', columnfilter: '{"date":[{"opr":"gte","val":"' + 'Jan 1 ' + tahun + '","log":"and"},{"opr":"lte","val":"' + end_date.toISOString() + '","log":"and"}]}' } }).subscribe(res => {
+    this.http.get('/api/pe/production', { params: { sort: 'date', order: 'asc', pagesize: '10000', columnfilter: '{"date":[{"opr":"gte","val":"' + 'Jan 1 ' + tahun + '","log":"and"},{"opr":"lte","val":"' + this.toServerISO(end_date) + '","log":"and"}]}' } }).subscribe(res => {
 
-      var cat = res["items"].map(d => formatDate(d["date"], "dd-MMM-yy", "en-US"));
-	  var cat1 = res["items"].map(d => formatDate(d["date"], "EE", "en-US"));
+      var cat = res["items"].map(d => formatDate(d["date"], "dd-MMM-yy", "en-US", "+0800"));
+	  var cat1 = res["items"].map(d => formatDate(d["date"], "EE", "en-US", "+0800"));
 	  var opr = res["items"].map(d => d["operation"]);
 	  var sgt_opr = res["items"].map(d => d["sgt_opr"]);
 	  var sbr_opr = res["items"].map(d => d["sbr_opr"]);
@@ -1697,14 +1708,14 @@ export class PeDashboardComponent   {
 	// console.log("Hari apa ini : "+day_get);
 	console.log("Tgl Berapa: "+this.dateControl3.value);
 	
-    this.http.get('/api/pe/production', { params: { sort: 'date', order: 'asc', pagesize: '10000', columnfilter: '{"date":[{"opr":"gte","val":"' + 'Jan 1 ' + tahun + '","log":"and"},{"opr":"lte","val":"' + end_date.toISOString() + '","log":"and"}]}' } }).subscribe(res => {
+    this.http.get('/api/pe/production', { params: { sort: 'date', order: 'asc', pagesize: '10000', columnfilter: '{"date":[{"opr":"gte","val":"' + 'Jan 1 ' + tahun + '","log":"and"},{"opr":"lte","val":"' + this.toServerISO(end_date) + '","log":"and"}]}' } }).subscribe(res => {
 
       var categories = [];
       var series_operation = [];
       var series_sot = [];
 
       
-	  var cat = res["items"].map(d => formatDate(d["date"], "dd-MMM-yy", "en-US"));
+	  var cat = res["items"].map(d => formatDate(d["date"], "dd-MMM-yy", "en-US", "+0800"));
 	  var opr = res["items"].map(d => d["operation"])
 	  var sot = res["items"].map(d => d["sot"])
 	  var rkap = res["items"].map(d => d["rkap"])

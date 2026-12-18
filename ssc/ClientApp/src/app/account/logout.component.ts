@@ -25,12 +25,12 @@ export class LogoutComponent {
 			if(res.errMsg) {
 				this.snackBar.open(res.errMsg, 'dismiss');
 			}
-			this.loading = false; 
-			this.router.navigate(['/landing']);
+			this.loading = false;
+			this.router.navigateByUrl('/landing');
 		}, error => {
 			this.snackBar.open("Server error", 'dismiss');
-			this.loading = false; 
-			this.router.navigate(['/landing']);
+			this.loading = false;
+			this.router.navigateByUrl('/landing');
 		}); 
 	};
 
