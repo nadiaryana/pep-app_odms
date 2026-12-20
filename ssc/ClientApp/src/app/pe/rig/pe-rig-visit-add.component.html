@@ -1,246 +1,227 @@
-<div class="container-content">
-	<mat-horizontal-stepper linear #stepper>
-    <mat-step completed=false>
-      <ng-template matStepLabel>Upload Excel</ng-template>
-      <div>
-        <input style="display: none" (change)="handleFile($event)" type="file" #fileInput />
-      </div>
-      <button mat-raised-button color="basic" (click)="fileInput.click()" class="margin-10"><mat-icon>file_open</mat-icon> Pick File</button> {{ fileName }}
-      <div class="loading-shade" *ngIf="isUploading">
-        <mat-spinner></mat-spinner>
-      </div>
-      <span class="margin-10"></span>
-      <button mat-raised-button color="secondary" (click)="onUpload()" *ngIf="fileName"><mat-icon>upload</mat-icon> Upload</button>
-      <div class="progress-bar" *ngIf="isUploading">
-        <mat-progress-bar mode="determinate" value="{{ progressPercent }}"></mat-progress-bar> {{ progressPercent }} %
-      </div>
-    </mat-step>
+﻿<div class="container-content form-report">
+  <h3> Add Rig Visit</h3>
+  <div [formGroup]="rigForm">
+    <ng-container formArrayName="items">
+      <mat-grid-list cols="16" *ngFor="let item of items?.controls; let index=index">
+        <mat-grid-tile [colspan]="2" [rowspan]="1">
+          <mat-form-field floatLabel="never" [formGroupName]="index">
+            <input matInput formControlName="well" placeholder="Well" (change)="lookupDaily(index)" />
+          </mat-form-field>
+        </mat-grid-tile>
 
-	    <mat-step completed=false>
-	      	<ng-template matStepLabel>Verify Data</ng-template>
-					<div *ngIf="data_error_count == 0">
-						Save this data ?
-						<button mat-raised-button (click)="stepper.reset();resetData()"><mat-icon>cached</mat-icon> Reset</button>
-						<span class="margin-10"></span>
-						<button mat-raised-button (click)="saveData()"><mat-icon>save</mat-icon> Commit</button>
-					</div>
-	      	<div *ngIf="data_error_count > 0">
-	      		<div class="cell-error">There are {{ data_error_count }} error(s) in your data</div>
-	        	<button mat-raised-button (click)="stepper.reset();resetData()">Reset</button>
-	      	</div>
-	      	<mat-form-field>
-	      		<mat-select [(value)]="data_mode" (selectionChange)="loadData()">
-					<mat-option value="all">Show All</mat-option>
-					<mat-option value="error">Show error(s) only</mat-option>
-					<mat-option value="warning">Show warning(s) only</mat-option>
-				</mat-select>
-	      	</mat-form-field>
-	      	<div class="loading-shade" *ngIf="isSaving || isLoading">
-				<mat-spinner></mat-spinner>
-			</div>
-	      	<div class="container-table">
-				<table mat-table [dataSource]="data" class="pe-table"
-				    matSort matSortActive="well" matSortDisableClear matSortDirection="asc">
+        <mat-grid-tile [colspan]="2" [rowspan]="1">
+          <mat-form-field floatLabel="never" [formGroupName]="index">
+            <input matInput [matDatepicker]="installPicker" formControlName="install_date" placeholder="Install Date" />
+            <mat-datepicker-toggle matSuffix [for]="installPicker"></mat-datepicker-toggle>
+            <mat-datepicker #installPicker></mat-datepicker>
+          </mat-form-field>
+        </mat-grid-tile>
 
-				    <ng-container matColumnDef="info">
-				      <th mat-header-cell *matHeaderCellDef rowspan="2"></th>
-				      <td mat-cell *matCellDef="let row" class="cell-center" [ngClass]="{'cell-warning':row._error._row?.value=='warning','cell-error':row._error._row?.value=='error'}" [matTooltip]="row._error._row?.message" matTooltipPosition="after"><mat-icon>{{row._error._row?.value}}</mat-icon></td>
-				    </ng-container>
+        <mat-grid-tile [colspan]="2" [rowspan]="1">
+          <mat-form-field floatLabel="never" [formGroupName]="index">
+            <input matInput [matDatepicker]="offPicker" formControlName="off_date" placeholder="Off Date" />
+            <mat-datepicker-toggle matSuffix [for]="offPicker"></mat-datepicker-toggle>
+            <mat-datepicker #offPicker></mat-datepicker>
+          </mat-form-field>
+        </mat-grid-tile>
 
-				    <ng-container matColumnDef="well">
-				      <th mat-header-cell *matHeaderCellDef rowspan="2">Well</th>
-				      <td mat-cell *matCellDef="let row" class="cell-center" [ngClass]="{'cell-error':row._error.well?.value}" [matTooltip]="row._error.well?.message" matTooltipPosition="after">{{ row.well || row._error.well?.value || '-' }}</td>
-				    </ng-container>
+        <mat-grid-tile [colspan]="2" [rowspan]="1">
+          <mat-form-field floatLabel="never" [formGroupName]="index">
+            <input matInput formControlName="lifting" placeholder="Lifting" />
+          </mat-form-field>
+        </mat-grid-tile>
 
-				    <ng-container matColumnDef="rig_installation">
-				      <th mat-header-cell *matHeaderCellDef colspan="6">Rig Installation</th>
-				    </ng-container>
+        <mat-grid-tile [colspan]="2" [rowspan]="1">
+          <mat-form-field floatLabel="never" [formGroupName]="index">
+            <input matInput formControlName="type" placeholder="Type" />
+          </mat-form-field>
+        </mat-grid-tile>
 
-				    <ng-container matColumnDef="install_date">
-				      <th mat-header-cell *matHeaderCellDef>Install Date</th>
-				      <td mat-cell *matCellDef="let row" class="cell-center" [ngClass]="{'cell-error':row._error.install_date?.value}" [matTooltip]="row._error.install_date?.message" matTooltipPosition="after">{{ row.install_date ? (row.install_date | date: 'dd MMM y') : (row._error.install_date?.value || '-') }}</td>
-				    </ng-container>
+        <mat-grid-tile [colspan]="2" [rowspan]="1">
+          <mat-form-field floatLabel="never" [formGroupName]="index">
+            <input matInput formControlName="downhole" placeholder="Downhole Assembly" />
+          </mat-form-field>
+        </mat-grid-tile>
 
-				    <ng-container matColumnDef="off_date">
-				      <th mat-header-cell *matHeaderCellDef>Off Date</th>
-				      <td mat-cell *matCellDef="let row" class="cell-center" [ngClass]="{'cell-error':row._error.off_date?.value}" [matTooltip]="row._error.off_date?.message" matTooltipPosition="after">{{ row.off_date ? (row.off_date | date: 'dd MMM y') : (row._error.off_date?.value || '-') }}</td>
-				    </ng-container>
+        <mat-grid-tile [colspan]="2" [rowspan]="1">
+          <div [formGroupName]="index">
+            <mat-checkbox formControlName="IsRodRotator">Rod Rotator</mat-checkbox>
+          </div>
+        </mat-grid-tile>
 
-				    <ng-container matColumnDef="lifting">
-				      <th mat-header-cell *matHeaderCellDef>Lifting</th>
-				      <td mat-cell *matCellDef="let row" class="cell-center" [ngClass]="{'cell-error':row._error.lifting?.value}" [matTooltip]="row._error.lifting?.message" matTooltipPosition="after">{{ row.lifting || row._error.lifting?.value || '-' }}</td>
-				    </ng-container>
+        <mat-grid-tile [colspan]="2" [rowspan]="1">
+          <mat-form-field floatLabel="never" [formGroupName]="index">
+            <input matInput formControlName="pumping_size" type="number" placeholder="P_Size" />
+          </mat-form-field>
+        </mat-grid-tile>
 
-				    <ng-container matColumnDef="type">
-				      <th mat-header-cell *matHeaderCellDef>Type</th>
-				      <td mat-cell *matCellDef="let row" class="cell-center" [ngClass]="{'cell-error':row._error.type?.value}" [matTooltip]="row._error.type?.message" matTooltipPosition="after">{{ row.type || row._error.type?.value || '-' }}</td>
-				    </ng-container>
+        <mat-grid-tile [colspan]="2" [rowspan]="1">
+          <mat-form-field floatLabel="never" [formGroupName]="index">
+            <input matInput formControlName="cap" type="number" placeholder="CAP" />
+          </mat-form-field>
+        </mat-grid-tile>
 
-				    <ng-container matColumnDef="downhole">
-				      <th mat-header-cell *matHeaderCellDef>Downhole</th>
-				      <td mat-cell *matCellDef="let row" class="cell-center" [ngClass]="{'cell-error':row._error.downhole?.value}" [matTooltip]="row._error.downhole?.message" matTooltipPosition="after">{{ row.downhole || row._error.downhole?.value || '-' }}</td>
-				    </ng-container>
+        <mat-grid-tile [colspan]="2" [rowspan]="1">
+          <mat-form-field floatLabel="never" [formGroupName]="index">
+            <input matInput formControlName="off_days" type="number" placeholder="Off Days" />
+          </mat-form-field>
+        </mat-grid-tile>
 
-				    <ng-container matColumnDef="IsRodRotator">
-				      <th mat-header-cell *matHeaderCellDef>Rod Rotator</th>
-				      <td mat-cell *matCellDef="let row" class="cell-center" [ngClass]="{'cell-error':row._error.IsRodRotator?.value}" [matTooltip]="row._error.IsRodRotator?.message" matTooltipPosition="after">{{ row._error.IsRodRotator?.value || (row.IsRodRotator ? 'Yes' : 'No') }}</td>
-				    </ng-container>
+        <mat-grid-tile [colspan]="2" [rowspan]="1">
+          <mat-form-field floatLabel="never" [formGroupName]="index">
+            <input matInput formControlName="lifetime" type="number" placeholder="Lifetime" />
+          </mat-form-field>
+        </mat-grid-tile>
 
-				    <ng-container matColumnDef="pump">
-				      <th mat-header-cell *matHeaderCellDef colspan="10">Pump Performance</th>
-				    </ng-container>
+        <mat-grid-tile [colspan]="2" [rowspan]="1">
+          <mat-form-field floatLabel="never" [formGroupName]="index">
+            <input matInput formControlName="fig_curr_gross" type="number" placeholder="Gross" />
+          </mat-form-field>
+        </mat-grid-tile>
 
-				    <ng-container matColumnDef="pumping_size">
-				      <th mat-header-cell *matHeaderCellDef>Pumping Size</th>
-				      <td mat-cell *matCellDef="let row" class="cell-right" [ngClass]="{'cell-error':row._error.pumping_size?.value}" [matTooltip]="row._error.pumping_size?.message" matTooltipPosition="after">{{ row.pumping_size != null ? (row.pumping_size | number: '1.0-2') : (row._error.pumping_size?.value || '-') }}</td>
-				    </ng-container>
+        <mat-grid-tile [colspan]="2" [rowspan]="1">
+          <mat-form-field floatLabel="never" [formGroupName]="index">
+            <input matInput formControlName="fig_curr_net" type="number" placeholder="Net" />
+          </mat-form-field>
+        </mat-grid-tile>
 
-				    <ng-container matColumnDef="cap">
-				      <th mat-header-cell *matHeaderCellDef>Capacity</th>
-				      <td mat-cell *matCellDef="let row" class="cell-right" [ngClass]="{'cell-error':row._error.cap?.value}" [matTooltip]="row._error.cap?.message" matTooltipPosition="after">{{ row.cap != null ? (row.cap | number: '1.0-2') : (row._error.cap?.value || '-') }}</td>
-				    </ng-container>
+        <mat-grid-tile [colspan]="2" [rowspan]="1">
+          <mat-form-field floatLabel="never" [formGroupName]="index">
+            <input matInput formControlName="wc" type="number" placeholder="WC" />
+          </mat-form-field>
+        </mat-grid-tile>
 
-				    <ng-container matColumnDef="off_days">
-				      <th mat-header-cell *matHeaderCellDef>Off Days</th>
-				      <td mat-cell *matCellDef="let row" class="cell-right" [ngClass]="{'cell-error':row._error.off_days?.value}" [matTooltip]="row._error.off_days?.message" matTooltipPosition="after">{{ row.off_days != null ? (row.off_days | number: '1.0-2') : (row._error.off_days?.value || '-') }}</td>
-				    </ng-container>
+        <mat-grid-tile [colspan]="2" [rowspan]="1">
+          <mat-form-field floatLabel="never" [formGroupName]="index">
+            <input matInput formControlName="pump_eff" type="number" placeholder="Pump Eff" />
+          </mat-form-field>
+        </mat-grid-tile>
 
-				    <ng-container matColumnDef="lifetime">
-				      <th mat-header-cell *matHeaderCellDef>Lifetime</th>
-				      <td mat-cell *matCellDef="let row" class="cell-right" [ngClass]="{'cell-error':row._error.lifetime?.value}" [matTooltip]="row._error.lifetime?.message" matTooltipPosition="after">{{ row.lifetime != null ? (row.lifetime | number: '1.0-2') : (row._error.lifetime?.value || '-') }}</td>
-				    </ng-container>
+        <mat-grid-tile [colspan]="2" [rowspan]="1">
+          <mat-form-field floatLabel="never" [formGroupName]="index">
+            <input matInput formControlName="intake" type="number" placeholder="Intake" />
+          </mat-form-field>
+        </mat-grid-tile>
 
-				    <ng-container matColumnDef="fig_curr_gross">
-				      <th mat-header-cell *matHeaderCellDef>Gross</th>
-				      <td mat-cell *matCellDef="let row" class="cell-right" [ngClass]="{'cell-error':row._error.fig_curr_gross?.value}" [matTooltip]="row._error.fig_curr_gross?.message" matTooltipPosition="after">{{ row.fig_curr_gross != null ? (row.fig_curr_gross | number: '1.0-2') : (row._error.fig_curr_gross?.value || '-') }}</td>
-				    </ng-container>
+        <mat-grid-tile [colspan]="2" [rowspan]="1">
+          <mat-form-field floatLabel="never" [formGroupName]="index">
+            <input matInput formControlName="subm" type="number" placeholder="SUBM" />
+          </mat-form-field>
+        </mat-grid-tile>
 
-				    <ng-container matColumnDef="fig_curr_net">
-				      <th mat-header-cell *matHeaderCellDef>Net</th>
-				      <td mat-cell *matCellDef="let row" class="cell-right" [ngClass]="{'cell-error':row._error.fig_curr_net?.value}" [matTooltip]="row._error.fig_curr_net?.message" matTooltipPosition="after">{{ row.fig_curr_net != null ? (row.fig_curr_net | number: '1.0-2') : (row._error.fig_curr_net?.value || '-') }}</td>
-				    </ng-container>
+        <mat-grid-tile [colspan]="2" [rowspan]="1">
+          <mat-form-field floatLabel="never" [formGroupName]="index">
+            <input matInput formControlName="remarks" placeholder="Remarks" />
+          </mat-form-field>
+        </mat-grid-tile>
 
-				    <ng-container matColumnDef="wc">
-				      <th mat-header-cell *matHeaderCellDef>WC</th>
-				      <td mat-cell *matCellDef="let row" class="cell-right" [ngClass]="{'cell-error':row._error.wc?.value}" [matTooltip]="row._error.wc?.message" matTooltipPosition="after">{{ row.wc != null ? (row.wc | number: '1.0-2') : (row._error.wc?.value || '-') }}</td>
-				    </ng-container>
+        <mat-grid-tile [colspan]="2" [rowspan]="1">
+          <mat-form-field floatLabel="never" [formGroupName]="index">
+            <input matInput formControlName="rig_report" placeholder="Rig Report" />
+          </mat-form-field>
+        </mat-grid-tile>
 
-				    <ng-container matColumnDef="pump_eff">
-				      <th mat-header-cell *matHeaderCellDef>Pump Eff</th>
-				      <td mat-cell *matCellDef="let row" class="cell-right" [ngClass]="{'cell-error':row._error.pump_eff?.value}" [matTooltip]="row._error.pump_eff?.message" matTooltipPosition="after">{{ row.pump_eff != null ? (row.pump_eff | number: '1.0-2') : (row._error.pump_eff?.value || '-') }}</td>
-				    </ng-container>
+        <mat-grid-tile [colspan]="2" [rowspan]="1">
+          <mat-form-field floatLabel="never" [formGroupName]="index">
+            <input matInput formControlName="sr_tigaperempat" type="number" placeholder="SR-3/4" />
+          </mat-form-field>
+        </mat-grid-tile>
 
-				    <ng-container matColumnDef="intake">
-				      <th mat-header-cell *matHeaderCellDef>Intake</th>
-				      <td mat-cell *matCellDef="let row" class="cell-right" [ngClass]="{'cell-error':row._error.intake?.value}" [matTooltip]="row._error.intake?.message" matTooltipPosition="after">{{ row.intake != null ? (row.intake | number: '1.0-2') : (row._error.intake?.value || '-') }}</td>
-				    </ng-container>
+        <mat-grid-tile [colspan]="2" [rowspan]="1">
+          <mat-form-field floatLabel="never" [formGroupName]="index">
+            <input matInput formControlName="sr_tujuhperlapan" type="number" placeholder="SR-7/8" />
+          </mat-form-field>
+        </mat-grid-tile>
 
-				    <ng-container matColumnDef="subm">
-				      <th mat-header-cell *matHeaderCellDef>Submergence</th>
-				      <td mat-cell *matCellDef="let row" class="cell-right" [ngClass]="{'cell-error':row._error.subm?.value}" [matTooltip]="row._error.subm?.message" matTooltipPosition="after">{{ row.subm != null ? (row.subm | number: '1.0-2') : (row._error.subm?.value || '-') }}</td>
-				    </ng-container>
+        <mat-grid-tile [colspan]="2" [rowspan]="1">
+          <mat-form-field floatLabel="never" [formGroupName]="index">
+            <input matInput formControlName="sr_satu" type="number" placeholder="SR-1" />
+          </mat-form-field>
+        </mat-grid-tile>
 
-				    <ng-container matColumnDef="sr">
-				      <th mat-header-cell *matHeaderCellDef colspan="3">SR</th>
-				    </ng-container>
+        <mat-grid-tile [colspan]="2" [rowspan]="1">
+          <mat-form-field floatLabel="never" [formGroupName]="index">
+            <input matInput formControlName="pprl" type="number" placeholder="PPRL" />
+          </mat-form-field>
+        </mat-grid-tile>
 
-				    <ng-container matColumnDef="sr_tigaperempat">
-				      <th mat-header-cell *matHeaderCellDef>SR 3/4</th>
-				      <td mat-cell *matCellDef="let row" class="cell-right" [ngClass]="{'cell-error':row._error.sr_tigaperempat?.value}" [matTooltip]="row._error.sr_tigaperempat?.message" matTooltipPosition="after">{{ row.sr_tigaperempat != null ? (row.sr_tigaperempat | number: '1.0-2') : (row._error.sr_tigaperempat?.value || '-') }}</td>
-				    </ng-container>
+        <mat-grid-tile [colspan]="2" [rowspan]="1">
+          <mat-form-field floatLabel="never" [formGroupName]="index">
+            <input matInput formControlName="mprl" type="number" placeholder="MPRL" />
+          </mat-form-field>
+        </mat-grid-tile>
 
-				    <ng-container matColumnDef="sr_tujuhperlapan">
-				      <th mat-header-cell *matHeaderCellDef>SR 7/8</th>
-				      <td mat-cell *matCellDef="let row" class="cell-right" [ngClass]="{'cell-error':row._error.sr_tujuhperlapan?.value}" [matTooltip]="row._error.sr_tujuhperlapan?.message" matTooltipPosition="after">{{ row.sr_tujuhperlapan != null ? (row.sr_tujuhperlapan | number: '1.0-2') : (row._error.sr_tujuhperlapan?.value || '-') }}</td>
-				    </ng-container>
+        <mat-grid-tile [colspan]="2" [rowspan]="1">
+          <mat-form-field floatLabel="never" [formGroupName]="index">
+            <input matInput formControlName="mprl_per_prl" type="number" placeholder="MPRL/PRL" />
+          </mat-form-field>
+        </mat-grid-tile>
 
-				    <ng-container matColumnDef="sr_satu">
-				      <th mat-header-cell *matHeaderCellDef>SR 1</th>
-				      <td mat-cell *matCellDef="let row" class="cell-right" [ngClass]="{'cell-error':row._error.sr_satu?.value}" [matTooltip]="row._error.sr_satu?.message" matTooltipPosition="after">{{ row.sr_satu != null ? (row.sr_satu | number: '1.0-2') : (row._error.sr_satu?.value || '-') }}</td>
-				    </ng-container>
+        <mat-grid-tile [colspan]="2" [rowspan]="1">
+          <mat-form-field floatLabel="never" [formGroupName]="index">
+            <input matInput formControlName="pip" type="number" placeholder="PIP" />
+          </mat-form-field>
+        </mat-grid-tile>
 
-				    <ng-container matColumnDef="prl">
-				      <th mat-header-cell *matHeaderCellDef colspan="5">PRL / Pump</th>
-				    </ng-container>
+        <mat-grid-tile [colspan]="2" [rowspan]="1">
+          <mat-form-field floatLabel="never" [formGroupName]="index">
+            <input matInput formControlName="calc_pd" type="number" placeholder="Calc PD" />
+          </mat-form-field>
+        </mat-grid-tile>
 
-				    <ng-container matColumnDef="pprl">
-				      <th mat-header-cell *matHeaderCellDef>PPRL</th>
-				      <td mat-cell *matCellDef="let row" class="cell-right" [ngClass]="{'cell-error':row._error.pprl?.value}" [matTooltip]="row._error.pprl?.message" matTooltipPosition="after">{{ row.pprl != null ? (row.pprl | number: '1.0-2') : (row._error.pprl?.value || '-') }}</td>
-				    </ng-container>
+        <mat-grid-tile [colspan]="2" [rowspan]="1">
+          <mat-form-field floatLabel="never" [formGroupName]="index">
+            <input matInput formControlName="fillage" type="number" placeholder="Fillage" />
+          </mat-form-field>
+        </mat-grid-tile>
 
-				    <ng-container matColumnDef="mprl">
-				      <th mat-header-cell *matHeaderCellDef>MPRL</th>
-				      <td mat-cell *matCellDef="let row" class="cell-right" [ngClass]="{'cell-error':row._error.mprl?.value}" [matTooltip]="row._error.mprl?.message" matTooltipPosition="after">{{ row.mprl != null ? (row.mprl | number: '1.0-2') : (row._error.mprl?.value || '-') }}</td>
-				    </ng-container>
+        <mat-grid-tile [colspan]="2" [rowspan]="1">
+          <mat-form-field floatLabel="never" [formGroupName]="index">
+            <input matInput formControlName="spm" type="number" placeholder="SPM" />
+          </mat-form-field>
+        </mat-grid-tile>
 
-				    <ng-container matColumnDef="mprl_per_prl">
-				      <th mat-header-cell *matHeaderCellDef>MPRL/PRL</th>
-				      <td mat-cell *matCellDef="let row" class="cell-right" [ngClass]="{'cell-error':row._error.mprl_per_prl?.value}" [matTooltip]="row._error.mprl_per_prl?.message" matTooltipPosition="after">{{ row.mprl_per_prl != null ? (row.mprl_per_prl | number: '1.0-2') : (row._error.mprl_per_prl?.value || '-') }}</td>
-				    </ng-container>
+        <mat-grid-tile [colspan]="2" [rowspan]="1">
+          <mat-form-field floatLabel="never" [formGroupName]="index">
+            <input matInput formControlName="sl" type="number" placeholder="SL" />
+          </mat-form-field>
+        </mat-grid-tile>
 
-				    <ng-container matColumnDef="pip">
-				      <th mat-header-cell *matHeaderCellDef>PIP</th>
-				      <td mat-cell *matCellDef="let row" class="cell-right" [ngClass]="{'cell-error':row._error.pip?.value}" [matTooltip]="row._error.pip?.message" matTooltipPosition="after">{{ row.pip != null ? (row.pip | number: '1.0-2') : (row._error.pip?.value || '-') }}</td>
-				    </ng-container>
+        <mat-grid-tile [colspan]="2" [rowspan]="1">
+          <mat-form-field floatLabel="never" [formGroupName]="index">
+            <input matInput formControlName="rod_failure" placeholder="Rod Failure Point" />
+          </mat-form-field>
+        </mat-grid-tile>
 
-				    <ng-container matColumnDef="calc_pd">
-				      <th mat-header-cell *matHeaderCellDef>Calc PD</th>
-				      <td mat-cell *matCellDef="let row" class="cell-right" [ngClass]="{'cell-error':row._error.calc_pd?.value}" [matTooltip]="row._error.calc_pd?.message" matTooltipPosition="after">{{ row.calc_pd != null ? (row.calc_pd | number: '1.0-2') : (row._error.calc_pd?.value || '-') }}</td>
-				    </ng-container>
+        <mat-grid-tile [colspan]="2" [rowspan]="1">
+          <mat-form-field floatLabel="never" [formGroupName]="index">
+            <input matInput formControlName="at_tiga" type="number" placeholder="Aus/Tipis SR-3/4" />
+          </mat-form-field>
+        </mat-grid-tile>
 
-				    <ng-container matColumnDef="operating">
-				      <th mat-header-cell *matHeaderCellDef colspan="6">Operating</th>
-				    </ng-container>
+        <mat-grid-tile [colspan]="2" [rowspan]="1">
+          <mat-form-field floatLabel="never" [formGroupName]="index">
+            <input matInput formControlName="at_tujuh" type="number" placeholder="Aus/Tipis SR-7/8" />
+          </mat-form-field>
+        </mat-grid-tile>
 
-				    <ng-container matColumnDef="fillage">
-				      <th mat-header-cell *matHeaderCellDef>Fillage</th>
-				      <td mat-cell *matCellDef="let row" class="cell-right" [ngClass]="{'cell-error':row._error.fillage?.value}" [matTooltip]="row._error.fillage?.message" matTooltipPosition="after">{{ row.fillage != null ? (row.fillage | number: '1.0-2') : (row._error.fillage?.value || '-') }}</td>
-				    </ng-container>
+        <mat-grid-tile [colspan]="2" [rowspan]="1">
+          <mat-form-field floatLabel="never" [formGroupName]="index">
+            <input matInput formControlName="at_satu" type="number" placeholder="Aus/Tipis SR-1" />
+          </mat-form-field>
+        </mat-grid-tile>
 
-				    <ng-container matColumnDef="spm">
-				      <th mat-header-cell *matHeaderCellDef>SPM</th>
-				      <td mat-cell *matCellDef="let row" class="cell-right" [ngClass]="{'cell-error':row._error.spm?.value}" [matTooltip]="row._error.spm?.message" matTooltipPosition="after">{{ row.spm != null ? (row.spm | number: '1.0-2') : (row._error.spm?.value || '-') }}</td>
-				    </ng-container>
-
-				    <ng-container matColumnDef="sl">
-				      <th mat-header-cell *matHeaderCellDef>SL</th>
-				      <td mat-cell *matCellDef="let row" class="cell-right" [ngClass]="{'cell-error':row._error.sl?.value}" [matTooltip]="row._error.sl?.message" matTooltipPosition="after">{{ row.sl != null ? (row.sl | number: '1.0-2') : (row._error.sl?.value || '-') }}</td>
-				    </ng-container>
-
-				    <ng-container matColumnDef="at_tiga">
-				      <th mat-header-cell *matHeaderCellDef>AT 3</th>
-				      <td mat-cell *matCellDef="let row" class="cell-right" [ngClass]="{'cell-error':row._error.at_tiga?.value}" [matTooltip]="row._error.at_tiga?.message" matTooltipPosition="after">{{ row.at_tiga != null ? (row.at_tiga | number: '1.0-2') : (row._error.at_tiga?.value || '-') }}</td>
-				    </ng-container>
-
-				    <ng-container matColumnDef="at_tujuh">
-				      <th mat-header-cell *matHeaderCellDef>AT 7</th>
-				      <td mat-cell *matCellDef="let row" class="cell-right" [ngClass]="{'cell-error':row._error.at_tujuh?.value}" [matTooltip]="row._error.at_tujuh?.message" matTooltipPosition="after">{{ row.at_tujuh != null ? (row.at_tujuh | number: '1.0-2') : (row._error.at_tujuh?.value || '-') }}</td>
-				    </ng-container>
-
-				    <ng-container matColumnDef="at_satu">
-				      <th mat-header-cell *matHeaderCellDef>AT 1</th>
-				      <td mat-cell *matCellDef="let row" class="cell-right" [ngClass]="{'cell-error':row._error.at_satu?.value}" [matTooltip]="row._error.at_satu?.message" matTooltipPosition="after">{{ row.at_satu != null ? (row.at_satu | number: '1.0-2') : (row._error.at_satu?.value || '-') }}</td>
-				    </ng-container>
-
-				    <ng-container matColumnDef="remarks">
-				      <th mat-header-cell *matHeaderCellDef rowspan="2">Remarks</th>
-				      <td mat-cell *matCellDef="let row" class="cell-center" [ngClass]="{'cell-error':row._error.remarks?.value}" [matTooltip]="row._error.remarks?.message" matTooltipPosition="after">{{ row.remarks || row._error.remarks?.value || '-' }}</td>
-				    </ng-container>
-
-				   	<tr mat-header-row *matHeaderRowDef='headerColumns1; sticky: true'></tr>
-	   				<tr mat-header-row *matHeaderRowDef='headerColumns2; sticky: true'></tr>
-				   	<tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
-		 		</table>
-	 		</div>
-	 		<mat-paginator [length]="resultsLength" [pageSizeOptions]="[50, 100, 500, 1000]"></mat-paginator>
-	  	</mat-step>
-		<mat-step>
-	    	<ng-template matStepLabel>Done</ng-template>
-	    		<p *ngIf="modified_count">{{ modified_count + " item(s) updated successfully." }}</p>
-	    		<p *ngIf="created_count">{{ created_count + " item(s) created successfully." }}</p>
-	    	<div>
-	      		<button mat-raised-button (click)="stepper.reset();resetData()">Reset</button>
-	    	</div>
-	  	</mat-step>
-	 </mat-horizontal-stepper>
+        <mat-grid-tile [colspan]="1" [rowspan]="1">
+          <button mat-button color="basic" (click)="addRow()"><mat-icon>add</mat-icon></button>
+        </mat-grid-tile>
+        <mat-grid-tile [colspan]="1" [rowspan]="1" *ngIf="index > 0">
+          <button mat-button color="basic" (click)="removeRow(index)"><mat-icon>delete</mat-icon></button>
+        </mat-grid-tile>
+      </mat-grid-list>
+    </ng-container>
+    <div class="loading-shade" *ngIf="isLoading">
+      <mat-spinner></mat-spinner>
+    </div>
+    <button mat-raised-button color="secondary" (click)="onSave()" [disabled]="!rigForm.valid || isLoading"><mat-icon>save</mat-icon> Save</button>
+  </div>
 </div>

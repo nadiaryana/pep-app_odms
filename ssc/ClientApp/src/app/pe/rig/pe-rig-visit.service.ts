@@ -18,12 +18,18 @@ export class PeRigVisitService {
 	
   }
 
-    add(_pe_rigvisit: PeRigVisit) {
+    add(_pe_rigvisit: Partial<PeRigVisit>[]) {
 		return this.http.post<any>('/api/pe/RigVisit', _pe_rigvisit)
 		.pipe(map(res => {
 			return res;
 		}));
     }
+
+	getDaily(well: string) {
+		return this.http.get<{ well?: string; date?: string; lifting?: string; type?: string; }>('/api/pe/RigVisit/Daily', {
+			params: { well }
+		});
+	}
 	
 	deletePeRigVisit(_pe_rigvisit: PeRigVisit) {
 		return this.http.post<any>('/api/pe/RigVisit/Delete', _pe_rigvisit)

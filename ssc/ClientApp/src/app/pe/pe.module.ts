@@ -341,7 +341,7 @@ export class PeModule {
             
             //new PanelSubItem("Bhp Add", "pe/bhp/add", "playlist_add", this.pePermission.passPermission("pe/bhp/add")),
             ]),
-        new PanelItem("RIG", "", "", this.pePermission.passPermission("pe/dasboard"), true, [
+        new PanelItem("RIG", "", "engineering", this.pePermission.passPermission("pe/dasboard"), true, [
              new PanelSubItem("Barchart", "pe/barchart", "bar_chart", this.pePermission.passPermission("pe/barchart")),
              new PanelSubItem("Monitoring RK", "pe/monitoring-rk", "fact_check", this.pePermission.passPermission("pe/monitoring-rk")),
              new PanelSubItem("Well Rig Visit History", "pe/rig", "assignment", this.pePermission.passPermission("pe/rig")),

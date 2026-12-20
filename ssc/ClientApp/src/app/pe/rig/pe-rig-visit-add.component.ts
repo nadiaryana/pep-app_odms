@@ -1,191 +1,179 @@
-﻿import { Component, Input, HostListener, ViewChild, OnInit } from '@angular/core';
-import { FormBuilder, FormGroup } from '@angular/forms';
-import { MatPaginator, MatSort } from '@angular/material';
-import { MatStepper } from '@angular/material/stepper';
+﻿import { Component, HostListener, OnInit } from '@angular/core';
+import { FormBuilder, FormGroup, Validators, FormArray } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Observable } from 'rxjs';
-import { HttpClient, HttpEventType } from '@angular/common/http';
 
 import { PeRigVisit } from './pe-rig-visit';
+import { PeRigVisitService } from './pe-rig-visit.service';
 import { SnackbarService, SnackbarApi } from '../../snackbar.service';
 import { DialogService } from '../../dialog.service';
 import { TitleService } from '../../navigation/title/title.service';
 
+const NUMERIC_FIELDS = [
+  'pumping_size', 'cap', 'off_days', 'lifetime', 'fig_curr_gross', 'fig_curr_net',
+  'wc', 'pump_eff', 'intake', 'subm', 'sr_tigaperempat', 'sr_tujuhperlapan', 'sr_satu',
+  'pprl', 'mprl', 'mprl_per_prl', 'pip', 'calc_pd', 'fillage', 'spm', 'sl',
+  'at_tiga', 'at_tujuh', 'at_satu'
+];
+
+const DATE_FIELDS = ['install_date', 'off_date'];
+
 @Component({
-	selector: 'app-pe-rig-visit-add',
-	templateUrl: './pe-rig-visit-add.component.html',
-	styleUrls: ['./pe-rig-visit.scss']
+  selector: 'app-pe-rig-visit-add',
+  templateUrl: './pe-rig-visit-add.component.html',
+  styleUrls: ['./pe-rig-visit.scss']
 })
 export class PeRigVisitAddComponent implements OnInit {
-	@Input() locations: Location[];
-	loading = false;
-	suspendedForm: FormGroup;
 
-	isUploading = false;
-	isLoading = false;
-	isSaving = false;
-	modified_count = 0;
-	created_count = 0;
-	progressPercent: number;
-	fileName: string;
+  isLoading = false;
+  rigForm: FormGroup;
 
-	@ViewChild('fileInput', { static: true }) fileInput;
-	@ViewChild('stepper', { static: true }) private stepper: MatStepper;
-	@ViewChild(MatPaginator, { static: true }) paginator: MatPaginator;
-	@ViewChild(MatSort, { static: true }) sort: MatSort;
+  constructor(
+    private formBuilder: FormBuilder,
+    private router: Router,
+    private snackbarService: SnackbarService,
+    private dialogService: DialogService,
+    private titleService: TitleService,
+    private service: PeRigVisitService
+  ) { }
 
-	tmp_id: string;
-	data_mode = 'all';
-	resultsLength = 0;
+  get items(): FormArray {
+    return this.rigForm.get('items') as FormArray;
+  }
 
-	data: PeRigVisit[] = [];
-	data_error_count = 0;
-	displayedColumns: string[] = [
-		'info', 'well', 'install_date', 'off_date', 'lifting', 'type', 'downhole', 'IsRodRotator',
-		'pumping_size', 'cap', 'off_days', 'lifetime', 'fig_curr_gross', 'fig_curr_net',
-		'wc', 'pump_eff', 'intake', 'subm', 'remarks',
-		'sr_tigaperempat', 'sr_tujuhperlapan', 'sr_satu',
-		'pprl', 'mprl', 'mprl_per_prl', 'pip', 'calc_pd',
-		'fillage', 'spm', 'sl', 'at_tiga', 'at_tujuh', 'at_satu'
-	];
-	headerColumns1: string[] = [
-		'info', 'well', 'rig_installation', 'pump', 'sr', 'prl', 'operating', 'remarks'
-	];
-	headerColumns2: string[] = [
-		'install_date', 'off_date', 'lifting', 'type', 'downhole', 'IsRodRotator',
-		'pumping_size', 'cap', 'off_days', 'lifetime', 'fig_curr_gross', 'fig_curr_net',
-		'wc', 'pump_eff', 'intake', 'subm',
-		'sr_tigaperempat', 'sr_tujuhperlapan', 'sr_satu',
-		'pprl', 'mprl', 'mprl_per_prl', 'pip', 'calc_pd',
-		'fillage', 'spm', 'sl', 'at_tiga', 'at_tujuh', 'at_satu'
-	];
+  ngOnInit() {
+    this.titleService.titleSource.next({
+      title: 'Add Rig Visit',
+      icon: 'add',
+      breadcrumbs: [
+        { label: 'Petroleum Engineering', routerLink: '' },
+        { label: 'Rig Visit', routerLink: 'pe/rig' },
+        { label: 'Add', routerLink: '' }
+      ]
+    });
 
-	constructor(
-		private formBuilder: FormBuilder,
-		private router: Router,
-		private snackbarService: SnackbarService,
-		private dialogService: DialogService,
-		private titleService: TitleService,
-		private http: HttpClient
-	) { }
+    this.rigForm = this.formBuilder.group({
+      items: this.formBuilder.array([this.createItemForm()])
+    });
+  }
 
-	ngOnInit() {
-		this.titleService.titleSource.next({
-			title: 'Add Rig Visit',
-			icon: 'add',
-			breadcrumbs: [
-				{ label: 'Petroleum Engineering', routerLink: '' },
-				{ label: 'Rig Visit', routerLink: 'pe/rig' },
-				{ label: 'Add', routerLink: '' }
-			]
-		});
+  createItemForm(): FormGroup {
+    return this.formBuilder.group({
+      well: ['', Validators.required],
+      install_date: [''],
+      off_date: [''],
+      lifting: [''],
+      type: [''],
+      downhole: [''],
+      IsRodRotator: [false],
+      pumping_size: [''],
+      cap: [''],
+      off_days: [''],
+      lifetime: [''],
+      fig_curr_gross: [''],
+      fig_curr_net: [''],
+      wc: [''],
+      pump_eff: [''],
+      intake: [''],
+      subm: [''],
+      remarks: [''],
+      rig_report: [''],
+      sr_tigaperempat: [''],
+      sr_tujuhperlapan: [''],
+      sr_satu: [''],
+      pprl: [''],
+      mprl: [''],
+      mprl_per_prl: [''],
+      pip: [''],
+      calc_pd: [''],
+      fillage: [''],
+      spm: [''],
+      sl: [''],
+      rod_failure: [''],
+      at_tiga: [''],
+      at_tujuh: [''],
+      at_satu: ['']
+    });
+  }
 
-		this.suspendedForm = this.formBuilder.group({});
-		this.paginator.page.subscribe(() => this.loadData());
-	}
+  addRow() {
+    this.items.push(this.createItemForm());
+  }
 
-	listRigVisit() {
-		this.router.navigate(['pe', 'rig', 'list']);
-	}
+  removeRow(index: number) {
+    if (this.items.length > 1) {
+      this.items.removeAt(index);
+    }
+  }
 
-	canDeactivate(): Observable<boolean> | boolean {
-		if (this.suspendedForm.pristine) {
-			return true;
-		}
-		return this.dialogService.confirm('Discard changes?');
-	}
+  // Lifting & type diambil dari data daily terakhir untuk well ini
+  lookupDaily(index: number) {
+    const group = this.items.at(index) as FormGroup;
+    const well = (group.get('well').value || '').trim();
+    if (!well) return;
 
-	handleFile(event) {
-		this.progressPercent = null;
-		this.fileName = event.target.files[0].name;
-		const reader = new FileReader();
-		reader.onload = (e: any) => { };
-		reader.readAsDataURL(event.target.files[0]);
-	}
+    this.service.getDaily(well).subscribe(res => {
+      if (res && res.lifting != null) group.get('lifting').setValue(res.lifting);
+      if (res && res.type != null) group.get('type').setValue(res.type);
+    }, () => {
+      // data daily tidak ditemukan -> biarkan field diisi manual
+    });
+  }
 
-	onUpload() {
-		const fd = new FormData();
-		this.isUploading = true;
-		fd.append('files', this.fileInput.nativeElement.files[0]);
-		this.http.post('/api/pe/RigVisit/UploadFiles', fd, {
-			reportProgress: true,
-			observe: 'events'
-		})
-		.subscribe(event => {
-			if (event.type === HttpEventType.UploadProgress) {
-				const total = event.total ? event.total : event.loaded;
-				this.progressPercent = Math.round((event.loaded / total) * 100);
-			} else if (event.type === HttpEventType.Response) {
-				this.isUploading = false;
-				this.data_error_count = event.body['error_count'];
-				this.tmp_id = event.body['_id'];
-				this.stepper.selected.completed = true;
-				this.stepper.next();
-				this.loadData();
-				if (this.data_error_count > 0) {
-					this.snackbarService.status.next(new SnackbarApi(true, 'There are ' + this.data_error_count + ' error(s) in your data.', 'dismiss'));
-				}
-			}
-		});
-	}
+  onSave() {
+    if (this.rigForm.invalid) return;
+    this.isLoading = true;
 
-	loadData() {
-		if (!this.tmp_id) return;
+    const payload = this.items.value.map(item => this.normalizeItem(item));
 
-		this.isLoading = true;
-		const httpOption = {
-			params: {
-				_id: this.tmp_id,
-				page: this.paginator.pageIndex.toString(),
-				pageSize: this.paginator.pageSize.toString(),
-				mode: this.data_mode
-			}
-		};
+    this.service.add(payload).subscribe(res => {
+      this.isLoading = false;
+      this.snackbarService.status.next(new SnackbarApi(true, 'Data berhasil disimpan!', 'dismiss'));
+      this.rigForm.markAsPristine();
+      this.router.navigateByUrl('/pe/rig/list');
+    }, error => {
+      this.isLoading = false;
+      this.snackbarService.status.next(new SnackbarApi(true, error['message'] || 'Gagal menyimpan data', 'dismiss'));
+    });
+  }
 
-		this.http.get<any>('/api/pe/RigVisit/Tmp', httpOption).subscribe(res => {
-			this.isLoading = false;
-			this.data = res['items'];
-			this.data_error_count = res['error_count'];
-			this.resultsLength = res['total_count'];
-		}, error => {
-			this.isLoading = false;
-			this.snackbarService.status.next(new SnackbarApi(true, error['message'], 'dismiss'));
-		});
-	}
+  private normalizeItem(item: any): Partial<PeRigVisit> {
+    const result: any = { ...item };
+    NUMERIC_FIELDS.forEach(field => {
+      result[field] = this.toNumberOrNull(item[field]);
+    });
+    DATE_FIELDS.forEach(field => {
+      result[field] = this.toDateOrNull(item[field]);
+    });
+    result.IsRodRotator = !!item.IsRodRotator;
+    return result;
+  }
 
-	saveData() {
-		this.isSaving = true;
-		this.http.get<any>('/api/pe/RigVisit/SaveData', { params: { _id: this.tmp_id } }).subscribe(res => {
-			this.isSaving = false;
-			this.modified_count = res['modified_count'];
-			this.created_count = res['created_count'];
-			this.stepper.selected.completed = true;
-			this.stepper.next();
-			this.snackbarService.status.next(new SnackbarApi(true, res['total_count'] + ' item(s) saved successfully.', 'dismiss'));
-		}, error => {
-			this.isSaving = false;
-			this.snackbarService.status.next(new SnackbarApi(true, error['message'], 'dismiss'));
-		});
-	}
+  private toNumberOrNull(value: any): number | null {
+    if (value === null || value === undefined || value === '') return null;
+    const num = Number(value);
+    return isNaN(num) ? null : num;
+  }
 
-	resetData() {
-		this.isUploading = false;
-		this.isLoading = false;
-		this.isSaving = false;
-		this.modified_count = 0;
-		this.created_count = 0;
-		this.progressPercent = 0;
-		this.fileName = '';
-		this.data = [];
-		this.data_error_count = 0;
-		this.resultsLength = 0;
-		this.tmp_id = null;
-		this.data_mode = 'all';
-		this.snackbarService.status.next(new SnackbarApi(false));
-	}
+  private toDateOrNull(value: any): string | null {
+    if (!value) return null;
+    if (value instanceof Date) return value.toISOString();
+    return value;
+  }
 
-	@HostListener('window:beforeunload', ['$event'])
-	unloadNotification($event: any) {
-		return this.suspendedForm.pristine;
-	}
+  backToList() {
+    this.router.navigate(['pe', 'rig', 'list']);
+  }
+
+  canDeactivate(): Observable<boolean> | boolean {
+    if (this.rigForm.pristine) {
+      return true;
+    }
+    return this.dialogService.confirm('Discard changes?');
+  }
+
+  @HostListener('window:beforeunload', ['$event'])
+  unloadNotification($event: any) {
+    return this.rigForm.pristine;
+  }
 }

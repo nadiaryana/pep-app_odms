@@ -30,6 +30,7 @@ namespace ssc.Areas.PE.Models
         public decimal? intake { get; set; }
         public decimal? subm { get; set; }
         public string remarks { get; set; }
+        public string rig_report { get; set; }
         public decimal? sr_tigaperempat { get; set; }
         public decimal? sr_tujuhperlapan { get; set; }
         public decimal? sr_satu { get; set; }
@@ -41,6 +42,7 @@ namespace ssc.Areas.PE.Models
         public decimal? fillage { get; set; }
         public decimal? spm { get; set; }
         public decimal? sl { get; set; }
+        public string rod_failure { get; set; }
         public decimal? at_tiga { get; set; }
         public decimal? at_tujuh { get; set; }
         public decimal? at_satu { get; set; }
@@ -72,6 +74,7 @@ namespace ssc.Areas.PE.Models
         public ErrorItem intake { get; set; }
         public ErrorItem subm { get; set; }
         public ErrorItem remarks { get; set; }
+        public ErrorItem rig_report { get; set; }
         public ErrorItem sr_tigaperempat { get; set; }
         public ErrorItem sr_tujuhperlapan { get; set; }
         public ErrorItem sr_satu { get; set; }
@@ -83,6 +86,7 @@ namespace ssc.Areas.PE.Models
         public ErrorItem fillage { get; set; }
         public ErrorItem spm { get; set; }
         public ErrorItem sl { get; set; }
+        public ErrorItem rod_failure { get; set; }
         public ErrorItem at_tiga { get; set; }
         public ErrorItem at_tujuh { get; set; }
         public ErrorItem at_satu { get; set; }
@@ -111,6 +115,7 @@ namespace ssc.Areas.PE.Models
         public Object[] intake { get; set; }
         public Object[] subm { get; set; }
         public Object[] remarks { get; set; }
+        public Object[] rig_report { get; set; }
         public Object[] sr_tigaperempat { get; set; }
         public Object[] sr_tujuhperlapan { get; set; }
         public Object[] sr_satu { get; set; }
@@ -122,6 +127,7 @@ namespace ssc.Areas.PE.Models
         public Object[] fillage { get; set; }
         public Object[] spm { get; set; }
         public Object[] sl { get; set; }
+        public Object[] rod_failure { get; set; }
         public Object[] at_tiga { get; set; }
         public Object[] at_tujuh { get; set; }
         public Object[] at_satu { get; set; }

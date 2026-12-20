@@ -31,19 +31,18 @@ export class PeRigVisitListComponent implements OnInit, OnDestroy {
   displayedColumns: string[] = [
     'select', 'well', 'install_date', 'off_date', 'lifting', 'type', 'downhole', 'IsRodRotator',
     'pumping_size', 'cap', 'off_days', 'lifetime', 'fig_curr_gross', 'fig_curr_net',
-    'wc', 'pump_eff', 'intake', 'subm',
+    'wc', 'pump_eff', 'intake', 'subm','remarks', 'rig_report',
     'sr_tigaperempat', 'sr_tujuhperlapan', 'sr_satu',
     'pprl', 'mprl', 'mprl_per_prl', 'pip', 'calc_pd',
-    'fillage', 'spm', 'sl', 'at_tiga', 'at_tujuh', 'at_satu',
-    'remarks', 'action'
+    'fillage', 'spm', 'sl', 'rod_failure', 'at_tiga', 'at_tujuh', 'at_satu','action'
   ];
   filterColumns: string[] = [
     'well', 'install_date', 'off_date', 'lifting', 'type', 'downhole', 'IsRodRotator',
     'pumping_size', 'cap', 'off_days', 'lifetime', 'fig_curr_gross', 'fig_curr_net',
-    'wc', 'pump_eff', 'intake', 'subm', 'remarks',
+    'wc', 'pump_eff', 'intake', 'subm', 'remarks', 'rig_report',
     'sr_tigaperempat', 'sr_tujuhperlapan', 'sr_satu',
     'pprl', 'mprl', 'mprl_per_prl', 'pip', 'calc_pd',
-    'fillage', 'spm', 'sl', 'at_tiga', 'at_tujuh', 'at_satu'
+    'fillage', 'spm', 'sl', 'rod_failure', 'at_tiga', 'at_tujuh', 'at_satu'
   ];
 
   exampleDatabase: ExampleHttpDao | null;

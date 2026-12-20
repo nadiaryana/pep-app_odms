@@ -324,6 +324,7 @@ export class UserManagementComponent implements OnInit, AfterViewInit, OnDestroy
     'PeMonitoringRK',
     'PeIot',
     'PeProdWaterfall',
+    'PeRigVisit',
     // 'Location'
     'User Management',
   ];

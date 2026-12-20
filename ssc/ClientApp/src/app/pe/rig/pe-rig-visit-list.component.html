@@ -127,7 +127,7 @@
     <ng-container matColumnDef="downhole">
       <th mat-header-cell *matHeaderCellDef>
         <div fxLayout="row" fxLayoutAlign="start center">
-          <span mat-sort-header arrowPosition="before" class="mat-sort-header">Downhole</span>
+          <span mat-sort-header arrowPosition="before" class="mat-sort-header">Downhole Assembly</span>
           <app-xfilter title="Downhole" column="downhole" [selected]="downhole_xSelected"></app-xfilter>
         </div>
       </th>
@@ -162,7 +162,7 @@
     <ng-container matColumnDef="pumping_size">
       <th mat-header-cell *matHeaderCellDef>
         <div fxLayout="row" fxLayoutAlign="start center">
-          <span mat-sort-header arrowPosition="before" class="mat-sort-header">Pumping Size</span>
+          <span mat-sort-header arrowPosition="before" class="mat-sort-header">P_Size</span>
           <app-xfilter title="Pumping Size" column="pumping_size" format="number" [selected]="pumping_size_xSelected"></app-xfilter>
         </div>
       </th>
@@ -180,7 +180,7 @@
     <ng-container matColumnDef="cap">
       <th mat-header-cell *matHeaderCellDef>
         <div fxLayout="row" fxLayoutAlign="start center">
-          <span mat-sort-header arrowPosition="before" class="mat-sort-header">Capacity</span>
+          <span mat-sort-header arrowPosition="before" class="mat-sort-header">CAP</span>
           <app-xfilter title="Capacity" column="cap" format="number" [selected]="cap_xSelected"></app-xfilter>
         </div>
       </th>
@@ -324,7 +324,7 @@
     <ng-container matColumnDef="subm">
       <th mat-header-cell *matHeaderCellDef>
         <div fxLayout="row" fxLayoutAlign="start center">
-          <span mat-sort-header arrowPosition="before" class="mat-sort-header">Submergence</span>
+          <span mat-sort-header arrowPosition="before" class="mat-sort-header">SUBM</span>
           <app-xfilter title="Submergence" column="subm" format="number" [selected]="subm_xSelected"></app-xfilter>
         </div>
       </th>
@@ -339,10 +339,46 @@
       </td>
     </ng-container>
 
+    <ng-container matColumnDef="remarks">
+      <th mat-header-cell *matHeaderCellDef>
+        <div fxLayout="row" fxLayoutAlign="start center">
+          <span mat-sort-header arrowPosition="before" class="mat-sort-header">Remarks</span>
+          <app-xfilter title="Remarks" column="remarks" [selected]="remarks_xSelected"></app-xfilter>
+        </div>
+      </th>
+      <td mat-cell *matCellDef="let row" class="cell-left" [class.clicked_row]="selection.isSelected(row)">
+        <ng-container *ngIf="!row.isEdit; else editRemarks">
+          {{ row.remarks || '-' }}
+        </ng-container>
+        <ng-template #editRemarks>
+          <input matInput [(ngModel)]="row.remarks"
+            (keydown.enter)="save(row)" (keydown.escape)="cancel(row)" autofocus>
+        </ng-template>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="rig_report">
+      <th mat-header-cell *matHeaderCellDef>
+        <div fxLayout="row" fxLayoutAlign="start center">
+          <span mat-sort-header arrowPosition="before" class="mat-sort-header">Rig Report</span>
+          <app-xfilter title="Rig Report" column="rig_report" [selected]="rig_report_xSelected"></app-xfilter>
+        </div>
+      </th>
+      <td mat-cell *matCellDef="let row" class="cell-left" [class.clicked_row]="selection.isSelected(row)">
+        <ng-container *ngIf="!row.isEdit; else editRigReport">
+          {{ row.rig_report || '-' }}
+        </ng-container>
+        <ng-template #editRigReport>
+          <input matInput [(ngModel)]="row.rig_report"
+            (keydown.enter)="save(row)" (keydown.escape)="cancel(row)" autofocus>
+        </ng-template>
+      </td>
+    </ng-container>
+
     <ng-container matColumnDef="sr_tigaperempat">
       <th mat-header-cell *matHeaderCellDef>
         <div fxLayout="row" fxLayoutAlign="start center">
-          <span mat-sort-header arrowPosition="before" class="mat-sort-header">SR 3/4</span>
+          <span mat-sort-header arrowPosition="before" class="mat-sort-header">SR-3/4</span>
           <app-xfilter title="SR 3/4" column="sr_tigaperempat" format="number" [selected]="sr_tigaperempat_xSelected"></app-xfilter>
         </div>
       </th>
@@ -360,7 +396,7 @@
     <ng-container matColumnDef="sr_tujuhperlapan">
       <th mat-header-cell *matHeaderCellDef>
         <div fxLayout="row" fxLayoutAlign="start center">
-          <span mat-sort-header arrowPosition="before" class="mat-sort-header">SR 7/8</span>
+          <span mat-sort-header arrowPosition="before" class="mat-sort-header">SR-7/8</span>
           <app-xfilter title="SR 7/8" column="sr_tujuhperlapan" format="number" [selected]="sr_tujuhperlapan_xSelected"></app-xfilter>
         </div>
       </th>
@@ -378,7 +414,7 @@
     <ng-container matColumnDef="sr_satu">
       <th mat-header-cell *matHeaderCellDef>
         <div fxLayout="row" fxLayoutAlign="start center">
-          <span mat-sort-header arrowPosition="before" class="mat-sort-header">SR 1</span>
+          <span mat-sort-header arrowPosition="before" class="mat-sort-header">SR-1</span>
           <app-xfilter title="SR 1" column="sr_satu" format="number" [selected]="sr_satu_xSelected"></app-xfilter>
         </div>
       </th>
@@ -468,7 +504,7 @@
     <ng-container matColumnDef="calc_pd">
       <th mat-header-cell *matHeaderCellDef>
         <div fxLayout="row" fxLayoutAlign="start center">
-          <span mat-sort-header arrowPosition="before" class="mat-sort-header">Calc PD</span>
+          <span mat-sort-header arrowPosition="before" class="mat-sort-header">Calc_PD</span>
           <app-xfilter title="Calc PD" column="calc_pd" format="number" [selected]="calc_pd_xSelected"></app-xfilter>
         </div>
       </th>
@@ -537,10 +573,28 @@
       </td>
     </ng-container>
 
+    <ng-container matColumnDef="rod_failure">
+      <th mat-header-cell *matHeaderCellDef>
+        <div fxLayout="row" fxLayoutAlign="start center">
+          <span mat-sort-header arrowPosition="before" class="mat-sort-header">Rod Failure Point</span>
+          <app-xfilter title="Rod Failure Point" column="rod_failure" format="number" [selected]="rod_failure_xSelected"></app-xfilter>
+        </div>
+      </th>
+      <td mat-cell *matCellDef="let row" class="cell-right" [class.clicked_row]="selection.isSelected(row)">
+        <ng-container *ngIf="!row.isEdit; else edit_rod_failure">
+          {{ row.rod_failure != null ? (row.rod_failure | number: '1.0-2') : '-' }}
+        </ng-container>
+        <ng-template #edit_rod_failure>
+          <input matInput type="number" [(ngModel)]="row.rod_failure"
+                (keydown.enter)="save(row)" (keydown.escape)="cancel(row)" autofocus>
+        </ng-template>
+      </td>
+    </ng-container>
+
     <ng-container matColumnDef="at_tiga">
       <th mat-header-cell *matHeaderCellDef>
         <div fxLayout="row" fxLayoutAlign="start center">
-          <span mat-sort-header arrowPosition="before" class="mat-sort-header">AT 3</span>
+          <span mat-sort-header arrowPosition="before" class="mat-sort-header">Aus/Tipis SR-3/4</span>
           <app-xfilter title="AT 3" column="at_tiga" format="number" [selected]="at_tiga_xSelected"></app-xfilter>
         </div>
       </th>
@@ -558,7 +612,7 @@
     <ng-container matColumnDef="at_tujuh">
       <th mat-header-cell *matHeaderCellDef>
         <div fxLayout="row" fxLayoutAlign="start center">
-          <span mat-sort-header arrowPosition="before" class="mat-sort-header">AT 7</span>
+          <span mat-sort-header arrowPosition="before" class="mat-sort-header">Aus/Tipis SR-7/8</span>
           <app-xfilter title="AT 7" column="at_tujuh" format="number" [selected]="at_tujuh_xSelected"></app-xfilter>
         </div>
       </th>
@@ -576,7 +630,7 @@
     <ng-container matColumnDef="at_satu">
       <th mat-header-cell *matHeaderCellDef>
         <div fxLayout="row" fxLayoutAlign="start center">
-          <span mat-sort-header arrowPosition="before" class="mat-sort-header">AT 1</span>
+          <span mat-sort-header arrowPosition="before" class="mat-sort-header">Aus/Tipis SR-1</span>
           <app-xfilter title="AT 1" column="at_satu" format="number" [selected]="at_satu_xSelected"></app-xfilter>
         </div>
       </th>
@@ -587,24 +641,6 @@
         <ng-template #edit_at_satu>
           <input matInput type="number" [(ngModel)]="row.at_satu"
                 (keydown.enter)="save(row)" (keydown.escape)="cancel(row)" autofocus>
-        </ng-template>
-      </td>
-    </ng-container>
-
-    <ng-container matColumnDef="remarks">
-      <th mat-header-cell *matHeaderCellDef>
-        <div fxLayout="row" fxLayoutAlign="start center">
-          <span mat-sort-header arrowPosition="before" class="mat-sort-header">Remarks</span>
-          <app-xfilter title="Remarks" column="remarks" [selected]="remarks_xSelected"></app-xfilter>
-        </div>
-      </th>
-      <td mat-cell *matCellDef="let row" class="cell-left" [class.clicked_row]="selection.isSelected(row)">
-        <ng-container *ngIf="!row.isEdit; else editRemarks">
-          {{ row.remarks || '-' }}
-        </ng-container>
-        <ng-template #editRemarks>
-          <input matInput [(ngModel)]="row.remarks"
-            (keydown.enter)="save(row)" (keydown.escape)="cancel(row)" autofocus>
         </ng-template>
       </td>
     </ng-container>

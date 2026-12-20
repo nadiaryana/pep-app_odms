@@ -18,6 +18,7 @@ export interface PeRigVisit {
 	intake?: number;
 	subm?: number;
 	remarks?: string;
+	rig_report?: string;
 	sr_tigaperempat?: number;
 	sr_tujuhperlapan?: number;
 	sr_satu?: number;
@@ -29,6 +30,7 @@ export interface PeRigVisit {
 	fillage?: number;
 	spm?: number;
 	sl?: number;
+	rod_failure?: string;
 	at_tiga?: number;
 	at_tujuh?: number;
 	at_satu?: number;

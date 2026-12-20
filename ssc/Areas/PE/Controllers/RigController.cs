@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -22,6 +23,7 @@ namespace ssc.Areas.PE.Controllers
     {
         private readonly IMongoCollection<RigVisit> _rigvisit;
         private readonly IMongoCollection<RigVisitTmp> _rigvisit_tmp;
+        private readonly IMongoCollection<Daily> _daily;
 
         public RigVisitController(IPEDatabaseSettings settings)
         {
@@ -29,6 +31,7 @@ namespace ssc.Areas.PE.Controllers
             var database = client.GetDatabase("pe");
             _rigvisit = database.GetCollection<RigVisit>("rigvisit");
             _rigvisit_tmp = database.GetCollection<RigVisitTmp>("rigvisit_tmp");
+            _daily = database.GetCollection<Daily>("daily");
         }
 
         [Authorize("PeRigVisit Read")]
@@ -66,6 +69,68 @@ namespace ssc.Areas.PE.Controllers
                 total_count = totalCount,
                 incomplete_result = false,
                 items = pagedItems
+            });
+        }
+
+        [Authorize("PeRigVisit Add")]
+        [HttpGet("Daily")]
+        public ActionResult GetDaily(string well)
+        {
+            if (string.IsNullOrWhiteSpace(well))
+                return BadRequest(new { message = "Well is required" });
+
+            var wellFilter = Builders<Daily>.Filter.Regex(
+                t => t.well,
+                new BsonRegularExpression("^" + Regex.Escape(well.Trim()) + "$", "i"));
+
+            var daily = _daily.Find(wellFilter)
+                .SortByDescending(t => t.date)
+                .FirstOrDefault();
+
+            if (daily == null)
+                return NotFound(new { message = "Daily data not found" });
+
+            return Ok(new
+            {
+                well = daily.well,
+                date = daily.date,
+                lifting = daily.ls_method,
+                type = daily.ls_brandtype
+            });
+        }
+
+        [Authorize("PeRigVisit Add")]
+        [HttpPost]
+        public ActionResult Post([FromBody] RigVisit[] items)
+        {
+            if (items == null || items.Length == 0)
+                return BadRequest(new { message = "No items provided" });
+
+            var modifiedCount = 0L;
+            var createdCount = 0L;
+
+            foreach (var item in items)
+            {
+                if (string.IsNullOrWhiteSpace(item.well))
+                    return BadRequest(new { message = "Well is required" });
+
+                item._error = null;
+                var update = GetUpdate(item);
+                var result = _rigvisit.UpdateOne(
+                    Builders<RigVisit>.Filter.Eq(t => t.well, item.well),
+                    update,
+                    new UpdateOptions { IsUpsert = true });
+
+                modifiedCount += result.ModifiedCount;
+                if (result.UpsertedId != null)
+                    createdCount++;
+            }
+
+            return Ok(new
+            {
+                created_count = createdCount,
+                modified_count = modifiedCount,
+                total_count = items.Length
             });
         }
 
@@ -468,6 +533,7 @@ namespace ssc.Areas.PE.Controllers
                 .Set(t => t.intake, item.intake)
                 .Set(t => t.subm, item.subm)
                 .Set(t => t.remarks, item.remarks)
+                .Set(t => t.rig_report, item.rig_report)
                 .Set(t => t.sr_tigaperempat, item.sr_tigaperempat)
                 .Set(t => t.sr_tujuhperlapan, item.sr_tujuhperlapan)
                 .Set(t => t.sr_satu, item.sr_satu)
@@ -479,6 +545,7 @@ namespace ssc.Areas.PE.Controllers
                 .Set(t => t.fillage, item.fillage)
                 .Set(t => t.spm, item.spm)
                 .Set(t => t.sl, item.sl)
+                .Set(t => t.rod_failure, item.rod_failure)
                 .Set(t => t.at_tiga, item.at_tiga)
                 .Set(t => t.at_tujuh, item.at_tujuh)
                 .Set(t => t.at_satu, item.at_satu)
