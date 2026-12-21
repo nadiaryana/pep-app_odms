@@ -103,7 +103,7 @@ import { PeWaterfallChartComponent } from './waterfall/pe-waterfall-chart.compon
 import { PeActualEditOprComponent } from './actual/pe-actual-edit-opr.component';
 import { PeRigVisitListComponent } from './rig/pe-rig-visit-list.component';
 import { PeRigVisitComponent } from './rig/pe-rig-visit.component';
-import { PeRigVisitAddComponent } from './rig/pe-rig-visit-add.component';
+import { PeRigVisitAddComponent, PeRigVisitAddManualComponent } from './rig/pe-rig-visit-add-manual.component';
 
 const peRoutes: Routes = [
   { path: '', component: PeComponent, children: [
@@ -229,7 +229,7 @@ const peRoutes: Routes = [
 
     { path: 'rig', component: PeRigVisitComponent, children:[
       { path: 'list', component: PeRigVisitListComponent, canActivate: [PePermissionGuard]},
-      { path: 'add', component: PeRigVisitAddComponent, canActivate: [PePermissionGuard], canDeactivate: [CanDeactivateGuard] },
+      { path: 'add-manual', component: PeRigVisitAddManualComponent, canActivate: [PePermissionGuard], canDeactivate: [CanDeactivateGuard] },
       { path: '', redirectTo: 'list', pathMatch:"full"},
     ]},
 

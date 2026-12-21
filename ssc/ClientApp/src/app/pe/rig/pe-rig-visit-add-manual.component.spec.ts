@@ -1,20 +1,20 @@
 import { async, ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { PeWellDatabaseAddComponent} from './pe-rig-visit-add.component';
+import { PeRigVisitAddComponent} from './pe-rig-visit-add-manual.component';
 
-describe('PeWellDatabaseAddComponent', () => {
-  let component: PeWellDatabaseAddComponent;
-  let fixture: ComponentFixture<PeWellDatabaseAddComponent>;
+describe('PeRigVisitAddComponent', () => {
+  let component: PeRigVisitAddComponent;
+  let fixture: ComponentFixture<PeRigVisitAddComponent>;
 
   beforeEach(async(() => {
     TestBed.configureTestingModule({
-      declarations: [ PeWellDatabaseAddComponent ]
+      declarations: [ PeRigVisitAddComponent ]
     })
     .compileComponents();
   }));
 
   beforeEach(() => {
-    fixture = TestBed.createComponent(PeWellDatabaseAddComponent);
+    fixture = TestBed.createComponent(PeRigVisitAddComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });

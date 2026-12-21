@@ -25,9 +25,21 @@ export class PeRigVisitService {
 		}));
     }
 
+	getWells() {
+		return this.http.get<{ items: string[]; }>('/api/pe/RigVisit/Wells');
+	}
+
 	getDaily(well: string) {
 		return this.http.get<{ well?: string; date?: string; lifting?: string; type?: string; }>('/api/pe/RigVisit/Daily', {
 			params: { well }
+		});
+	}
+
+	getLastOffDate(well: string, excludeId?: string) {
+		const params: { well: string; exclude_id?: string } = { well };
+		if (excludeId) params.exclude_id = excludeId;
+		return this.http.get<{ well?: string; off_date?: string; }>('/api/pe/RigVisit/LastOffDate', {
+			params: params
 		});
 	}
 	

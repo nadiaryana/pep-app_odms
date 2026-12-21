@@ -73,6 +73,20 @@ namespace ssc.Areas.PE.Controllers
         }
 
         [Authorize("PeRigVisit Add")]
+        [HttpGet("Wells")]
+        public ActionResult GetWells()
+        {
+            var wells = _daily.Distinct<string>("well", Builders<Daily>.Filter.Ne(t => t.well, null))
+                .ToEnumerable()
+                .Where(t => !string.IsNullOrWhiteSpace(t))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(t => t, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            return Ok(new { items = wells });
+        }
+
+        [Authorize("PeRigVisit Add")]
         [HttpGet("Daily")]
         public ActionResult GetDaily(string well)
         {
@@ -100,6 +114,37 @@ namespace ssc.Areas.PE.Controllers
         }
 
         [Authorize("PeRigVisit Add")]
+        [HttpGet("LastOffDate")]
+        public ActionResult GetLastOffDate(string well, string exclude_id = null)
+        {
+            if (string.IsNullOrWhiteSpace(well))
+                return BadRequest(new { message = "Well is required" });
+
+            var last = FindLastOffDate(well, exclude_id);
+            return Ok(new
+            {
+                well = well.Trim(),
+                off_date = last?.off_date
+            });
+        }
+
+        /// <summary>Data rig visit dengan off date terakhir (terbaru) pada sumur yang sama.</summary>
+        private RigVisit FindLastOffDate(string well, string excludeId = null)
+        {
+            var filter = Builders<RigVisit>.Filter.Regex(
+                t => t.well,
+                new BsonRegularExpression("^" + Regex.Escape(well.Trim()) + "$", "i"));
+            filter &= Builders<RigVisit>.Filter.Ne(t => t.off_date, null);
+
+            if (!string.IsNullOrWhiteSpace(excludeId) && ObjectId.TryParse(excludeId, out var oid))
+                filter &= Builders<RigVisit>.Filter.Ne(t => t._id, oid.ToString());
+
+            return _rigvisit.Find(filter)
+                .SortByDescending(t => t.off_date)
+                .FirstOrDefault();
+        }
+
+        [Authorize("PeRigVisit Add")]
         [HttpPost]
         public ActionResult Post([FromBody] RigVisit[] items)
         {
@@ -115,7 +160,8 @@ namespace ssc.Areas.PE.Controllers
                     return BadRequest(new { message = "Well is required" });
 
                 item._error = null;
-                var update = GetUpdate(item);
+                var lastOffDate = FindLastOffDate(item.well)?.off_date;
+                var update = GetUpdate(item, lastOffDate);
                 var result = _rigvisit.UpdateOne(
                     Builders<RigVisit>.Filter.Eq(t => t.well, item.well),
                     update,
@@ -477,7 +523,8 @@ namespace ssc.Areas.PE.Controllers
             foreach (var item in items)
             {
                 item._error = null;
-                var update = GetUpdate(item);
+                var lastOffDate = FindLastOffDate(item.well)?.off_date;
+                var update = GetUpdate(item, lastOffDate);
                 var result = _rigvisit.UpdateOne(
                     Builders<RigVisit>.Filter.Eq(t => t.well, item.well),
                     update,
@@ -504,7 +551,8 @@ namespace ssc.Areas.PE.Controllers
             if (payload == null)
                 return BadRequest();
 
-            var update = GetUpdate(payload);
+            var lastOffDate = FindLastOffDate(payload.well ?? string.Empty, id)?.off_date;
+            var update = GetUpdate(payload, lastOffDate);
             var result = _rigvisit.UpdateOne(Builders<RigVisit>.Filter.Eq(t => t._id, id), update);
             if (result.MatchedCount == 0)
                 return NotFound();
@@ -512,7 +560,23 @@ namespace ssc.Areas.PE.Controllers
             return Ok(new { modified_count = result.ModifiedCount });
         }
 
-        private UpdateDefinition<RigVisit> GetUpdate(RigVisit item)
+        /// <summary>Lifetime dihitung dari selisih hari mutlak off date - install date.</summary>
+        private static decimal? CalcLifetime(DateTime? installDate, DateTime? offDate, decimal? fallback)
+        {
+            if (!installDate.HasValue || !offDate.HasValue)
+                return fallback;
+            return Math.Abs((decimal)(offDate.Value.Date - installDate.Value.Date).TotalDays);
+        }
+
+        /// <summary>Off days dihitung dari selisih hari mutlak install date dengan off date terakhir pada sumur yang sama.</summary>
+        private static decimal? CalcOffDays(DateTime? installDate, DateTime? lastOffDate, decimal? fallback)
+        {
+            if (!installDate.HasValue || !lastOffDate.HasValue)
+                return fallback;
+            return Math.Abs((decimal)(installDate.Value.Date - lastOffDate.Value.Date).TotalDays);
+        }
+
+        private UpdateDefinition<RigVisit> GetUpdate(RigVisit item, DateTime? lastOffDate)
         {
             var update = Builders<RigVisit>.Update
                 .Set(t => t.well, item.well)
@@ -524,8 +588,8 @@ namespace ssc.Areas.PE.Controllers
                 .Set(t => t.IsRodRotator, item.IsRodRotator)
                 .Set(t => t.pumping_size, item.pumping_size)
                 .Set(t => t.cap, item.cap)
-                .Set(t => t.off_days, item.off_days)
-                .Set(t => t.lifetime, item.lifetime)
+                .Set(t => t.off_days, CalcOffDays(item.install_date, lastOffDate, item.off_days))
+                .Set(t => t.lifetime, CalcLifetime(item.install_date, item.off_date, item.lifetime))
                 .Set(t => t.fig_curr_gross, item.fig_curr_gross)
                 .Set(t => t.fig_curr_net, item.fig_curr_net)
                 .Set(t => t.wc, item.wc)

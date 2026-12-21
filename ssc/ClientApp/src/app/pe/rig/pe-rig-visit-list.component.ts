@@ -161,13 +161,54 @@ export class PeRigVisitListComponent implements OnInit, OnDestroy {
     row.isEdit = true;
   }
 
+  /** Lifetime = selisih hari mutlak off date - install date. */
+  updateRowLifetime(row: PeRigVisitRow) {
+    const install = this.toUtcDay(row.install_date);
+    const off = this.toUtcDay(row.off_date);
+    row.lifetime = (install === null || off === null) ? null : Math.abs(Math.round((off - install) / 86400000));
+  }
+
+  /** Off days = selisih hari mutlak install date dengan off date terakhir pada sumur yang sama. */
+  private calcOffDays(installDate: any, lastOffDate: any): number | null {
+    const install = this.toUtcDay(installDate);
+    const lastOff = this.toUtcDay(lastOffDate);
+    if (install === null || lastOff === null) return null;
+    return Math.abs(Math.round((install - lastOff) / 86400000));
+  }
+
+  private toUtcDay(value: any): number | null {
+    if (!value) return null;
+    if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value.trim())) {
+      const parts = value.trim().split('-').map(Number);
+      return Date.UTC(parts[0], parts[1] - 1, parts[2]);
+    }
+    const date = value instanceof Date ? value : new Date(value);
+    if (isNaN(date.getTime())) return null;
+    return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+  }
+
   save(row: PeRigVisitRow) {
+    this.updateRowLifetime(row);
     const payload: Partial<PeRigVisit> = { ...row };
     const backupData = { ...row._backup };
 
     delete (payload as any).isEdit;
     delete (payload as any)._backup;
 
+    // Off days dihitung dari off date terakhir sumur yang sama (di luar baris ini)
+    this.service.getLastOffDate(row.well, row._id).pipe(
+      catchError(() => observableOf(null))
+    ).subscribe(res => {
+      const lastOffDate = res ? res.off_date : null;
+      if (lastOffDate) {
+        row.off_days = this.calcOffDays(row.install_date, lastOffDate);
+        payload.off_days = row.off_days;
+      }
+      this.submitUpdate(row, payload, backupData);
+    });
+  }
+
+  private submitUpdate(row: PeRigVisitRow, payload: Partial<PeRigVisit>, backupData: Partial<PeRigVisit>) {
     this.service.updateRigVisit(row._id, payload).subscribe({
       next: (res) => {
         row.isEdit = false;
