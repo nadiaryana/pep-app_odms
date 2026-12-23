@@ -11,7 +11,7 @@ import { TitleService } from '../../navigation/title/title.service';
 
 const NUMERIC_FIELDS = [
   'pumping_size', 'cap', 'off_days', 'lifetime', 'fig_curr_gross', 'fig_curr_net',
-  'wc', 'pump_eff', 'intake', 'subm', 'sr_tigaperempat', 'sr_tujuhperlapan', 'sr_satu',
+  'wc', 'pump_eff', 'intake', 'sr_tigaperempat', 'sr_tujuhperlapan', 'sr_satu',
   'pprl', 'mprl', 'mprl_per_prl', 'pip', 'calc_pd', 'fillage', 'spm', 'sl',
   'at_tiga', 'at_tujuh', 'at_satu'
 ];

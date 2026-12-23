@@ -350,135 +350,237 @@ namespace ssc.Areas.PE.Controllers
             return File(memoryStream, "application/vnd.ms-excel", "RigVisit.xlsx");
         }
 
+        private static readonly string[] RigVisitImportFields =
+        {
+            "well", "install_date", "off_date", "lifting", "type", "downhole", "IsRodRotator",
+            "pumping_size", "cap", "off_days", "lifetime", "fig_curr_gross", "fig_curr_net",
+            "wc", "pump_eff", "intake", "subm", "remarks", "rig_report",
+            "sr_tigaperempat", "sr_tujuhperlapan", "sr_satu", "pprl", "mprl", "mprl_per_prl",
+            "pip", "calc_pd", "fillage", "spm", "sl", "rod_failure",
+            "at_tiga", "at_tujuh", "at_satu"
+        };
+
+        private static readonly Dictionary<string, string> RigVisitColumnAliases =
+            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                { "Well", "well" },
+                { "Install Date", "install_date" },
+                { "Off Date", "off_date" },
+                { "Lifting", "lifting" },
+                { "Type", "type" },
+                { "Downhole Assembly", "downhole" },
+                { "Rod Rotator", "IsRodRotator" },
+                { "P_Size", "pumping_size" },
+                { "Off Days", "off_days" },
+                { "Lifetime", "lifetime" },
+                { "Gross", "fig_curr_gross" },
+                { "Net", "fig_curr_net" },
+                { "WC", "wc" },
+                { "Pump Eff", "pump_eff" },
+                { "Intake", "intake" },
+                { "SUBM", "subm" },
+                { "Remarks", "remarks" },
+                { "Rig Report", "rig_report" },
+                { "SR-3/4", "sr_tigaperempat" },
+                { "SR-7/8", "sr_tujuhperlapan" },
+                { "SR-1", "sr_satu" },
+                { "PPRL", "pprl" },
+                { "MPRL", "mprl" },
+                { "MPRL/PRL", "mprl_per_prl" },
+                { "PIP", "pip" },
+                { "Calc PD", "calc_pd" },
+                { "Fillage", "fillage" },
+                { "SPM", "spm" },
+                { "SL", "sl" },
+                { "Rod Failure Point", "rod_failure" },
+                { "Aus/Tipis SR-3/4", "at_tiga" },
+                { "Aus/Tipis SR-7/8", "at_tujuh" },
+                { "Aus/Tipis SR-1", "at_satu" }
+            };
+
+        private static string ResolveRigVisitField(string header)
+        {
+            if (string.IsNullOrWhiteSpace(header))
+                return null;
+
+            var key = header.Trim();
+            if (RigVisitColumnAliases.TryGetValue(key, out var aliased))
+                return aliased;
+
+            var normalized = key.Replace(" ", "_");
+            return RigVisitImportFields.FirstOrDefault(f =>
+                string.Equals(f, key, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(f, normalized, StringComparison.OrdinalIgnoreCase));
+        }
+
+        private static object ParseRigVisitValue(object raw, string text, Type underlying)
+        {
+            if (underlying == typeof(string))
+                return text;
+
+            if (underlying == typeof(DateTime))
+            {
+                if (raw is DateTime date)
+                    return date;
+                if (raw is double serialDate)
+                    return DateTime.FromOADate(serialDate);
+                if (DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsedDate))
+                    return parsedDate;
+                if (double.TryParse(text, NumberStyles.Any, CultureInfo.InvariantCulture, out var serial))
+                    return DateTime.FromOADate(serial);
+                throw new FormatException("Invalid date");
+            }
+
+            if (underlying == typeof(decimal))
+            {
+                if (raw is double doubleValue)
+                    return Convert.ToDecimal(doubleValue);
+                if (raw is decimal decimalValue)
+                    return decimalValue;
+                if (raw is int intValue)
+                    return (decimal)intValue;
+                if (decimal.TryParse(text, NumberStyles.Any, CultureInfo.InvariantCulture, out var parsedNumber))
+                    return parsedNumber;
+                throw new FormatException("Invalid number");
+            }
+
+            if (underlying == typeof(bool))
+            {
+                if (raw is bool boolValue)
+                    return boolValue;
+                if (bool.TryParse(text, out var parsedBool))
+                    return parsedBool;
+                if (text == "1" || text.Equals("yes", StringComparison.OrdinalIgnoreCase))
+                    return true;
+                if (text == "0" || text.Equals("no", StringComparison.OrdinalIgnoreCase))
+                    return false;
+                throw new FormatException("Invalid boolean");
+            }
+
+            return null;
+        }
+
         [Authorize("PeRigVisit Add")]
         [HttpPost("UploadFiles")]
         public async Task<IActionResult> Post(List<IFormFile> files)
         {
             if (files == null || files.Count == 0)
-                return BadRequest("No file uploaded.");
+                return BadRequest(new { message = "No file uploaded." });
 
-            var filePath = Path.GetTempFileName();
-            using (var stream = new FileStream(filePath, FileMode.Create))
+            var extension = Path.GetExtension(files[0].FileName).ToLowerInvariant();
+            if (extension != ".xlsx" && extension != ".xlsm")
+                return BadRequest(new { message = "Only .xlsx and .xlsm files are allowed" });
+
+            var filePath = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + extension);
+            try
             {
-                await files[0].CopyToAsync(stream);
-            }
-
-            var fi = new FileInfo(filePath);
-            using (var workbook = new ExcelPackage(fi))
-            {
-                var ws = workbook.Workbook.Worksheets.First();
-                var items = new List<RigVisit>();
-                var errorCount = 0;
-                var endRow = ws.Dimension?.End.Row ?? 1;
-                var endColumn = ws.Dimension?.End.Column ?? 1;
-
-                var columns = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-                for (var c = 1; c <= endColumn; c++)
+                using (var stream = new FileStream(filePath, FileMode.Create))
                 {
-                    var header = ws.Cells[1, c].Value?.ToString()?.Trim();
-                    if (!string.IsNullOrWhiteSpace(header))
-                        columns[header] = c;
+                    await files[0].CopyToAsync(stream);
                 }
 
-                for (var r = 2; r <= endRow; r++)
+                using (var workbook = new ExcelPackage(new FileInfo(filePath)))
                 {
-                    if (columns.Count == 0)
-                        break;
+                    var ws = workbook.Workbook.Worksheets.FirstOrDefault();
+                    if (ws == null)
+                        return BadRequest(new { message = "No worksheet found in the file" });
 
-                    var row = new RigVisit();
-                    var rowError = new RigVisitError();
-                    var hasValue = false;
+                    var items = new List<RigVisit>();
+                    var errorCount = 0;
+                    var endRow = ws.Dimension?.End.Row ?? 1;
+                    var endColumn = ws.Dimension?.End.Column ?? 1;
 
-                    foreach (var property in typeof(RigVisit).GetProperties(BindingFlags.Public | BindingFlags.Instance)
-                                 .Where(p => p.Name != "_id" && p.Name != "_error"))
+                    var columns = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+                    for (var c = 1; c <= endColumn; c++)
                     {
-                        if (!columns.TryGetValue(property.Name, out var column))
-                            continue;
+                        var field = ResolveRigVisitField(ws.Cells[1, c].Value?.ToString());
+                        if (field != null && !columns.ContainsKey(field))
+                            columns[field] = c;
+                    }
 
-                        var raw = ws.Cells[r, column].Value;
-                        if (raw == null || string.IsNullOrWhiteSpace(raw.ToString()))
-                            continue;
+                    if (columns.Count == 0)
+                        return BadRequest(new { message = "No valid columns found in the file" });
 
-                        hasValue = true;
-                        var text = raw.ToString().Trim();
-                        try
+                    for (var r = 2; r <= endRow; r++)
+                    {
+                        var row = new RigVisit();
+                        var rowError = new RigVisitError();
+                        var lastErrorCount = errorCount;
+                        var hasValue = false;
+
+                        foreach (var field in RigVisitImportFields)
                         {
-                            object value = null;
-                            var underlying = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
-                            if (underlying == typeof(string))
-                                value = text;
-                            else if (underlying == typeof(DateTime))
-                            {
-                                if (raw is DateTime dateValue)
-                                    value = (DateTime?)dateValue;
-                                else if (DateTime.TryParse(text, out dateValue))
-                                    value = (DateTime?)dateValue;
-                                else
-                                    throw new FormatException("Invalid date");
-                            }
-                            else if (underlying == typeof(decimal))
-                            {
-                                if (decimal.TryParse(text, NumberStyles.Any, CultureInfo.InvariantCulture, out var decimalValue))
-                                    value = (decimal?)decimalValue;
-                                else
-                                    throw new FormatException("Invalid number");
-                            }
-                            else if (underlying == typeof(bool))
-                            {
-                                if (bool.TryParse(text, out var boolValue))
-                                    value = boolValue;
-                                else
-                                {
-                                    if (text == "1" || text.Equals("yes", StringComparison.OrdinalIgnoreCase)) value = true;
-                                    else if (text == "0" || text.Equals("no", StringComparison.OrdinalIgnoreCase)) value = false;
-                                    else throw new FormatException("Invalid boolean");
-                                }
-                            }
+                            if (!columns.TryGetValue(field, out var column))
+                                continue;
 
-                            if (value != null)
-                                property.SetValue(row, value);
+                            var raw = ws.Cells[r, column].Value;
+                            if (raw == null || string.IsNullOrWhiteSpace(raw.ToString()))
+                                continue;
+
+                            hasValue = true;
+                            var text = raw.ToString().Trim();
+                            try
+                            {
+                                var property = typeof(RigVisit).GetProperty(field);
+                                if (property == null)
+                                    continue;
+                                var underlying = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
+                                var value = ParseRigVisitValue(raw, text, underlying);
+                                if (value != null)
+                                    property.SetValue(row, value);
+                            }
+                            catch
+                            {
+                                // semua data boleh null, nilai kosong/tidak valid dianggap null
+                                continue;
+                            }
                         }
-                        catch (Exception ex)
+
+                        if (!hasValue)
+                            continue;
+
+                        if (string.IsNullOrWhiteSpace(row.well))
                         {
-                            var errorProperty = typeof(RigVisitError).GetProperty(property.Name);
-                            errorProperty?.SetValue(rowError, new ErrorItem { value = text, message = ex.Message });
+                            rowError.well = new ErrorItem { value = "(Blank)", message = "Blank well is not allowed" };
                             errorCount++;
                         }
-                    }
+                        else
+                        {
+                            var existing = _rigvisit.Find(Builders<RigVisit>.Filter.Regex(
+                                t => t.well,
+                                new BsonRegularExpression("^" + Regex.Escape(row.well.Trim()) + "$", "i"))).CountDocuments() > 0;
+                            if (existing)
+                            {
+                                rowError._row = new ErrorItem { value = "warning", message = "Existing row found, data will be replaced" };
+                            }
 
-                    if (!hasValue)
-                        continue;
+                            // Lifetime = selisih hari mutlak off date - install date
+                            row.lifetime = CalcLifetime(row.install_date, row.off_date, row.lifetime);
+                            // Off days = selisih hari mutlak install date dengan off date terakhir pada sumur yang sama
+                            row.off_days = CalcOffDays(row.install_date, FindLastOffDate(row.well)?.off_date, row.off_days);
+                        }
 
-                    if (string.IsNullOrWhiteSpace(row.well))
-                    {
-                        rowError.well = new ErrorItem { value = "(Blank)", message = "Blank well is not allowed" };
-                        errorCount++;
-                    }
-                    else if (_rigvisit.Find(t => t.well == row.well).CountDocuments() > 0)
-                    {
-                        rowError._row = new ErrorItem { value = "warning", message = "Existing row found, data will be replaced" };
-                    }
-
-                    if (rowError._row == null)
-                    {
-                        var hasError = typeof(RigVisitError).GetProperties()
-                            .Any(p => p.GetValue(rowError) != null);
-                        if (hasError)
+                        if (errorCount > lastErrorCount)
                             rowError._row = new ErrorItem { value = "error", message = "Error found" };
+
+                        row._error = rowError;
+                        items.Add(row);
                     }
 
-                    row._error = rowError;
-                    items.Add(row);
+                    var tmp = new RigVisitTmp
+                    {
+                        error_count = errorCount,
+                        items = items.ToArray()
+                    };
+                    _rigvisit_tmp.InsertOne(tmp);
+
+                    return Ok(new { _id = tmp._id, error_count = errorCount });
                 }
-
-                var tmp = new RigVisitTmp
-                {
-                    error_count = errorCount,
-                    items = items.ToArray()
-                };
-                _rigvisit_tmp.InsertOne(tmp);
-
-                return Ok(new { _id = tmp._id, error_count = errorCount });
+            }
+            finally
+            {
+                if (System.IO.File.Exists(filePath))
+                    System.IO.File.Delete(filePath);
             }
         }
 
@@ -492,14 +594,26 @@ namespace ssc.Areas.PE.Controllers
 
             var tmpItems = tmp.items?.ToList() ?? new List<RigVisit>();
             if (mode == "error")
+            {
                 tmpItems = tmpItems.Where(r => r._error?._row?.value == "error").ToList();
+            }
             else if (mode == "warning")
+            {
                 tmpItems = tmpItems.Where(r => r._error?._row?.value == "warning").ToList();
-
+            }
+            else
+            {
+                tmpItems = tmpItems
+                .OrderByDescending(r => r._error._row?.value == "error") // error paling atas
+                .ThenByDescending(r => r._error._row?.value == "warning") // lanjut warning
+                .ThenByDescending(r => r.install_date) // lalu normal pakai install date
+                .ToList();
+            }
+            int total_count = tmpItems.Count();
             var pagedItems = tmpItems.Skip(page * pagesize).Take(pagesize).ToList();
             return Ok(new
             {
-                total_count = tmpItems.Count,
+                total_count = total_count,
                 error_count = tmp.error_count,
                 incomplete_result = false,
                 items = pagedItems

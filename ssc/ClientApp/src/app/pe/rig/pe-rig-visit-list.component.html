@@ -1,5 +1,6 @@
 <div class="container-top-bar" [ngClass.gt-sm]="'top-flow'" [ngClass.lt-md]="'top-flow-xs'">
   <button mat-button color="primary" [disabled]="isLoadingResults" [routerLink]="['/pe/rig/add-manual']" *ngIf="pePermissionService.passPermission('pe/rig/add-manual')"><mat-icon>add</mat-icon> Add/Edit</button>
+  <button mat-button color="secondary" [disabled]="isLoadingResults" [routerLink]="['/pe/rig/add']" *ngIf="pePermissionService.passPermission('pe/rig/add')"><mat-icon>upload</mat-icon> Upload</button>
   <button mat-button color="warn" (click)="deleteSelected()" [disabled]="!selection.selected.length" *ngIf="pePermissionService.passPermission('pe/rig/delete')"><mat-icon>delete</mat-icon> Delete Selected</button>
   <button mat-button color="secondary" (click)="exportExcel()" [disabled]="isLoadingResults"><mat-icon>file_download</mat-icon> Export to Excel</button>
 </div>
@@ -321,15 +322,15 @@
       <th mat-header-cell *matHeaderCellDef>
         <div fxLayout="row" fxLayoutAlign="start center">
           <span mat-sort-header arrowPosition="before" class="mat-sort-header">SUBM</span>
-          <app-xfilter title="Submergence" column="subm" format="number" [selected]="subm_xSelected"></app-xfilter>
+          <app-xfilter title="Submergence" column="subm" format="string" [selected]="subm_xSelected"></app-xfilter>
         </div>
       </th>
       <td mat-cell *matCellDef="let row" class="cell-right" [class.clicked_row]="selection.isSelected(row)">
         <ng-container *ngIf="!row.isEdit; else edit_subm">
-          {{ row.subm != null ? (row.subm | number: '1.0-2') : '-' }}
+          {{ row.subm || '-' }}
         </ng-container>
         <ng-template #edit_subm>
-          <input matInput type="number" [(ngModel)]="row.subm"
+          <input matInput [(ngModel)]="row.subm"
                 (keydown.enter)="save(row)" (keydown.escape)="cancel(row)" autofocus>
         </ng-template>
       </td>

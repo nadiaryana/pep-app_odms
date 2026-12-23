@@ -16,7 +16,7 @@ export interface PeRigVisit {
 	wc?: number;
 	pump_eff?: number;
 	intake?: number;
-	subm?: number;
+	subm?: string;
 	remarks?: string;
 	rig_report?: string;
 	sr_tigaperempat?: number;

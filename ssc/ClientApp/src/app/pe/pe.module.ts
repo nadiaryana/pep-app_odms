@@ -121,6 +121,7 @@ import { PeActualEditOprComponent } from './actual/pe-actual-edit-opr.component'
 import { PeRigVisitComponent } from './rig/pe-rig-visit.component';
 import { PeRigVisitListComponent, PeRigVisitDeleteDialogComponent } from './rig/pe-rig-visit-list.component';
 import { PeRigVisitAddManualComponent } from './rig/pe-rig-visit-add-manual.component';
+import { PeRigVisitAddComponent } from './rig/pe-rig-visit-add.component';
 // import { PeDailyAddOsgComponent } from './daily/pe-daily-add-osg.component';
 // import { PeGrafikComponent } from './grafik/pe-grafik.component';
 
@@ -244,6 +245,8 @@ import { PeRigVisitAddManualComponent } from './rig/pe-rig-visit-add-manual.comp
   PeRigVisitListComponent,
   PeRigVisitAddManualComponent,
   PeRigVisitDeleteDialogComponent,
+  PeRigVisitAddComponent,
+  
   
   
 

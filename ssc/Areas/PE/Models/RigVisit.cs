@@ -28,7 +28,7 @@ namespace ssc.Areas.PE.Models
         public decimal? wc { get; set; }
         public decimal? pump_eff { get; set; }
         public decimal? intake { get; set; }
-        public decimal? subm { get; set; }
+        public string subm { get; set; }
         public string remarks { get; set; }
         public string rig_report { get; set; }
         public decimal? sr_tigaperempat { get; set; }

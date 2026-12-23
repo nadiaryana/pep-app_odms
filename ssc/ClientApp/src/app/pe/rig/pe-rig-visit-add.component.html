@@ -132,7 +132,7 @@
 
 				    <ng-container matColumnDef="subm">
 				      <th mat-header-cell *matHeaderCellDef>SUBM</th>
-				      <td mat-cell *matCellDef="let row" class="cell-right" [ngClass]="{'cell-error':row._error.subm?.value}" [matTooltip]="row._error.subm?.message" matTooltipPosition="after">{{(row.subm | number) || row._error.subm?.value || '-'}}</td>
+				      <td mat-cell *matCellDef="let row" class="cell-right" [ngClass]="{'cell-error':row._error.subm?.value}" [matTooltip]="row._error.subm?.message" matTooltipPosition="after">{{row.subm || row._error.subm?.value || '-'}}</td>
 				    </ng-container>
 
 				    <ng-container matColumnDef="remarks">

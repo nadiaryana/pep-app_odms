@@ -106,21 +106,32 @@ export class PeRigVisitAddComponent {
 	}
 
 	handleFile(event) {
+		const file = event.target.files && event.target.files[0];
+		if (!file) return;
+
+		const fileName = file.name.toLowerCase();
+		if (!fileName.endsWith('.xlsx') && !fileName.endsWith('.xlsm')) {
+			this.fileName = null;
+			event.target.value = '';
+			this.snackbarService.status.next(new SnackbarApi(true, 'Only .xlsx and .xlsm files are allowed', 'dismiss'));
+			return;
+		}
+
 		this.progressPercent = null;
-		this.fileName = event.target.files[0].name;
+		this.fileName = file.name;
 		const reader = new FileReader();
 		// tslint:disable-next-line:no-shadowed-variable
 		reader.onload = (event: any) => {
 			//this.image = event.target.result;
 		};
-		reader.readAsDataURL(event.target.files[0]);
+		reader.readAsDataURL(file);
 	}
 
 	onUpload() {
 		const fd = new FormData();
 		this.isUploading = true;
 		fd.append('files', this.fileInput.nativeElement.files[0]);
-		this.http.post('/api/pe/rig/UploadFiles', fd, {
+		this.http.post('/api/pe/RigVisit/UploadFiles', fd, {
 			reportProgress: true,
 			observe: 'events'
 		})
@@ -137,6 +148,11 @@ export class PeRigVisitAddComponent {
 				this.loadData();
 				if(this.data_error_count > 0) this.snackbarService.status.next(new SnackbarApi(true, "There are "+this.data_error_count+" error(s) in your data.", 'dismiss'));
 			}
+		}, error => {
+			this.isUploading = false;
+			const message = (error && error.error && error.error.message) ? error.error.message : ((error && error.message) ? error.message : 'Upload failed');
+			this.snackbarService.status.next(new SnackbarApi(true, message, 'dismiss'));
+			console.log(error);
 		});
 	}
 
@@ -151,7 +167,7 @@ export class PeRigVisitAddComponent {
 			}
 		}
 		
-		this.http.get<any>('/api/pe/rig/Tmp', httpOption).subscribe(res => {
+		this.http.get<any>('/api/pe/RigVisit/Tmp', httpOption).subscribe(res => {
 			this.isLoading = false;
 			this.data = res['items'];
 			this.data_error_count = res['error_count'];
@@ -166,7 +182,7 @@ export class PeRigVisitAddComponent {
 
 	saveData() {
 		this.isSaving = true;
-		this.http.get<any>('/api/pe/rig/SaveData', {params: {_id: this.tmp_id}}).subscribe(res => {
+		this.http.get<any>('/api/pe/RigVisit/SaveData', {params: {_id: this.tmp_id}}).subscribe(res => {
 			this.isSaving = false;
 			this.modified_count = res["modified_count"];
 			this.created_count = res["created_count"];
@@ -193,6 +209,7 @@ export class PeRigVisitAddComponent {
 		this.resultsLength = 0;
 		this.tmp_id = null;
 		this.data_mode = "all";
+		if (this.fileInput) this.fileInput.nativeElement.value = '';
 		this.snackbarService.status.next(new SnackbarApi(false));
 	}
 
