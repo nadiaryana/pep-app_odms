@@ -55,7 +55,7 @@ namespace ssc.Areas.PE.Controllers
 
             if (mode == "excel")
             {
-                return GetExcel(items.Project<RigVisit>(Builders<RigVisit>.Projection.Include("_id")).ToList());
+                return GetExcel(items.ToList());
             }
 
             if (!string.IsNullOrWhiteSpace(mode) && mode != "excel")
@@ -144,6 +144,19 @@ namespace ssc.Areas.PE.Controllers
                 .FirstOrDefault();
         }
 
+        /// <summary>Tambah baris baru; data sumur yang sudah ada tidak ditimpa.</summary>
+        private void InsertVisit(RigVisit item)
+        {
+            item._error = null;
+            var lastOffDate = FindLastOffDate(item.well)?.off_date;
+            var update = GetUpdate(item, lastOffDate);
+
+            _rigvisit.UpdateOne(
+                Builders<RigVisit>.Filter.Eq(t => t._id, ObjectId.GenerateNewId().ToString()),
+                update,
+                new UpdateOptions { IsUpsert = true });
+        }
+
         [Authorize("PeRigVisit Add")]
         [HttpPost]
         public ActionResult Post([FromBody] RigVisit[] items)
@@ -159,17 +172,8 @@ namespace ssc.Areas.PE.Controllers
                 if (string.IsNullOrWhiteSpace(item.well))
                     return BadRequest(new { message = "Well is required" });
 
-                item._error = null;
-                var lastOffDate = FindLastOffDate(item.well)?.off_date;
-                var update = GetUpdate(item, lastOffDate);
-                var result = _rigvisit.UpdateOne(
-                    Builders<RigVisit>.Filter.Eq(t => t.well, item.well),
-                    update,
-                    new UpdateOptions { IsUpsert = true });
-
-                modifiedCount += result.ModifiedCount;
-                if (result.UpsertedId != null)
-                    createdCount++;
+                InsertVisit(item);
+                createdCount++;
             }
 
             return Ok(new
@@ -307,7 +311,8 @@ namespace ssc.Areas.PE.Controllers
         public ActionResult GetExcelFile(string filter = "", string columnfilter = "", string sort = "well", string order = "asc")
         {
             var filterDefinition = GetFilter(filter, columnfilter);
-            var items = _rigvisit.Find(filterDefinition);
+            var findOptions = new FindOptions { Collation = new Collation("en_US", numericOrdering: true) };
+            var items = _rigvisit.Find(filterDefinition, findOptions);
             var sortProperty = typeof(RigVisit).GetProperty(sort, BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase);
             if (sortProperty != null)
                 items = order == "desc"
@@ -347,7 +352,7 @@ namespace ssc.Areas.PE.Controllers
             ws.Cells[ws.Dimension.Address].AutoFitColumns();
             var memoryStream = new MemoryStream(workbook.GetAsByteArray());
             memoryStream.Position = 0;
-            return File(memoryStream, "application/vnd.ms-excel", "RigVisit.xlsx");
+            return File(memoryStream, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "RigVisit.xlsx");
         }
 
         private static readonly string[] RigVisitImportFields =
@@ -546,14 +551,6 @@ namespace ssc.Areas.PE.Controllers
                         }
                         else
                         {
-                            var existing = _rigvisit.Find(Builders<RigVisit>.Filter.Regex(
-                                t => t.well,
-                                new BsonRegularExpression("^" + Regex.Escape(row.well.Trim()) + "$", "i"))).CountDocuments() > 0;
-                            if (existing)
-                            {
-                                rowError._row = new ErrorItem { value = "warning", message = "Existing row found, data will be replaced" };
-                            }
-
                             // Lifetime = selisih hari mutlak off date - install date
                             row.lifetime = CalcLifetime(row.install_date, row.off_date, row.lifetime);
                             // Off days = selisih hari mutlak install date dengan off date terakhir pada sumur yang sama
@@ -636,17 +633,8 @@ namespace ssc.Areas.PE.Controllers
 
             foreach (var item in items)
             {
-                item._error = null;
-                var lastOffDate = FindLastOffDate(item.well)?.off_date;
-                var update = GetUpdate(item, lastOffDate);
-                var result = _rigvisit.UpdateOne(
-                    Builders<RigVisit>.Filter.Eq(t => t.well, item.well),
-                    update,
-                    new UpdateOptions { IsUpsert = true });
-
-                modifiedCount += result.ModifiedCount;
-                if (result.UpsertedId != null)
-                    createdCount++;
+                InsertVisit(item);
+                createdCount++;
             }
 
             _rigvisit_tmp.DeleteOne(t => t._id == _id);
