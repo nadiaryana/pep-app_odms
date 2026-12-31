@@ -45,6 +45,41 @@ export class PeRigVisitListComponent implements OnInit, OnDestroy {
     'fillage', 'spm', 'sl', 'rod_failure', 'at_tiga', 'at_tujuh', 'at_satu'
   ];
 
+  well_xSelected: any[] = [];
+  install_date_xSelected: any[] = [];
+  off_date_xSelected: any[] = [];
+  lifting_xSelected: any[] = [];
+  type_xSelected: any[] = [];
+  downhole_xSelected: any[] = [];
+  IsRodRotator_xSelected: any[] = [];
+  pumping_size_xSelected: any[] = [];
+  cap_xSelected: any[] = [];
+  off_days_xSelected: any[] = [];
+  lifetime_xSelected: any[] = [];
+  fig_curr_gross_xSelected: any[] = [];
+  fig_curr_net_xSelected: any[] = [];
+  wc_xSelected: any[] = [];
+  pump_eff_xSelected: any[] = [];
+  intake_xSelected: any[] = [];
+  subm_xSelected: any[] = [];
+  remarks_xSelected: any[] = [];
+  rig_report_xSelected: any[] = [];
+  sr_tigaperempat_xSelected: any[] = [];
+  sr_tujuhperlapan_xSelected: any[] = [];
+  sr_satu_xSelected: any[] = [];
+  pprl_xSelected: any[] = [];
+  mprl_xSelected: any[] = [];
+  mprl_per_prl_xSelected: any[] = [];
+  pip_xSelected: any[] = [];
+  calc_pd_xSelected: any[] = [];
+  fillage_xSelected: any[] = [];
+  spm_xSelected: any[] = [];
+  sl_xSelected: any[] = [];
+  rod_failure_xSelected: any[] = [];
+  at_tiga_xSelected: any[] = [];
+  at_tujuh_xSelected: any[] = [];
+  at_satu_xSelected: any[] = [];
+
   exampleDatabase: ExampleHttpDao | null;
   data: PeRigVisit[] = [];
 
